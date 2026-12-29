@@ -1,0 +1,1 @@
+(Array.isArray(globalThis.webpackChunkneige_dungeon_docs)?globalThis.webpackChunkneige_dungeon_docs:globalThis.webpackChunkneige_dungeon_docs=[]).push([[741],{5741(){}}]);

@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(globalThis.webpackChunkneige_dungeon_docs)?globalThis.webpackChunkneige_dungeon_docs:globalThis.webpackChunkneige_dungeon_docs=[]).push([[921],{1597(e){e.exports=JSON.parse('{"name":"@easyops-cn/docusaurus-search-local","id":"default"}')}}]);
