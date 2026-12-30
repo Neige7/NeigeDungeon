@@ -2,6 +2,12 @@
 
 [1.0.0 首次发行说明](../server-plugin/src/main/resources/migrations/1.0.0.md)和[版本索引](../server-plugin/src/main/resources/migrations/index.yml)随插件提供。首次安装无需手动迁移。先核对[对应构建](compatibility-1201.md)和所有前置。
 
+## 1.0.2 的依赖停用
+
+[无需手动迁移](../server-plugin/src/main/resources/migrations/1.0.2.md)。NeigeDungeon 跟踪启动时实际提供 NeigeItems 和 NeigeEngine 的两个插件实例。任一实例停用时，NeigeDungeon 会随之关闭，安排玩家返程并回收副本世界。同名旧实例的停用事件不会影响当前挑战。
+
+使用 `plugin.yml` 的 `provides` 别名时，日志显示提供者的真实名称。请确认提供者具备所需 API，且其自身的前置已先启用。尤其在 Paper 1.20.1 #117 上，要核对启动日志中的加载顺序。恢复前置后重启服务器。
+
 ## 1.0.1 的关卡脚本
 
 [无需手动迁移](../server-plugin/src/main/resources/migrations/1.0.1.md)。使用 NeigeItems 1.22.3 完整插件提供的 Nashorn 15.11.10，无需另装脚本引擎。重启后在测试服运行已有脚本关卡，核对脚本效果、结算和返程。

@@ -14,3 +14,11 @@ script-engine:
   summary: "关卡脚本对齐 NeigeItems 1.22.3。使用完整插件即可，无需手动迁移。"
   # 不改写副本地图或关卡配置。
   critical: false
+# 必需插件通过别名提供时同样跟随停用。
+dependency-shutdown:
+  # 本条说明对应的插件版本。
+  version: "1.0.2"
+  # 说明依赖停用对运行中副本的影响。
+  summary: "实际提供 NeigeItems 或 NeigeEngine 的插件停用时，NeigeDungeon 也会关闭。无需手动迁移。"
+  # 配置和玩家数据格式不变。
+  critical: false

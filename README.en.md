@@ -1,4 +1,4 @@
-# NeigeDungeon 1.0.1
+# NeigeDungeon 1.0.2
 
 [简体中文](README.md) · **English**
 
@@ -10,12 +10,12 @@
 
 ## First run
 
-Version 1.0.1 continues to use the public NeigeItems scripting API. The full NeigeItems 1.22.3 plugin provides Nashorn 15.11.10. [No manual migration is required](docs/i18n/en/migrations/1.0.1.md).
+Version 1.0.2 shuts down NeigeDungeon when a required plugin stops, even if it uses a `provides` alias. [No manual migration is required](docs/i18n/en/migrations/1.0.2.md). Encounter scripts still use Nashorn 15.11.10 from the full NeigeItems 1.22.3 plugin.
 
 | Minecraft | Required backend | Java | Release file |
 | --- | --- | --- | --- |
-| 1.20.1 | Paper #117 | 17 | `NeigeDungeon-MC1.20.1-ServerPlugin-Paper-v1.0.1.jar` |
-| 26.3 | Paper #277 (1f0289c) | 25 | `NeigeDungeon-MC26.3-ServerPlugin-Paper-v1.0.1.jar` |
+| 1.20.1 | Paper #117 | 17 | `NeigeDungeon-MC1.20.1-ServerPlugin-Paper-v1.0.2.jar` |
+| 26.3 | Paper #277 (1f0289c) | 25 | `NeigeDungeon-MC26.3-ServerPlugin-Paper-v1.0.2.jar` |
 
 1. Configure the [MySQLSaferModified](https://github.com/Neige7/NeigeEngine/releases) database. Install the [full NeigeItems plugin](https://github.com/Neige7/NeigeItems-Kotlin/releases) and matching [NeigeEngine server plugin](https://github.com/Neige7/NeigeEngine/releases). Both are required.
 2. Place one matching JAR in the backend's `plugins/` directory. Start Paper and wait for template loading. The plugin depends on the exact builds above. Folia is unsupported.
@@ -70,7 +70,7 @@ Thanks also to everyone who shares feedback, reproduction steps and configuratio
 
 Use JDK 25 and Python 3. Run `python3 .github/scripts/prepare-platforms.py`, then `bash gradlew buildBoth` with the included wrapper. On Windows use `python` and `gradlew.bat buildBoth`. See the [source guide](docs/i18n/en/docusaurus-plugin-content-docs/current/source-guide.md).
 
-- [Release](.github/workflows/release.yml) tests and publishes two plugins and two map packs on pushes to `main`. Changes limited to the root READMEs, `docs/` or `.agents/skills/` skip release. The first tag uses the version. Further commits with the same version use `1.0.1-build.<short SHA>` prereleases. Rerunning a published commit leaves its assets intact.
+- [Release](.github/workflows/release.yml) tests and publishes two plugins and two map packs on pushes to `main`. Changes limited to the root READMEs, `docs/` or `.agents/skills/` skip release. The first tag uses the version. Further commits with the same version use `1.0.2-build.<short SHA>` prereleases. Rerunning a published commit leaves its assets intact.
 - [Pages](.github/workflows/pages.yml) verifies the Skill and builds both languages independently. Select the root of `gh-pages` in [Pages settings](docs/README.en.md#github-pages). Both workflows can also be run manually from `main`.
 
 ## License

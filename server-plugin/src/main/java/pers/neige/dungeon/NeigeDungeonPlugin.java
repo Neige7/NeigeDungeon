@@ -23,6 +23,8 @@ public final class NeigeDungeonPlugin extends JavaPlugin implements Listener {
     private @Nullable DungeonService service;
     private @Nullable AutoCloseable metrics;
     private @Nullable Runnable unregister;
+    private @Nullable Plugin itemsDependency;
+    private @Nullable Plugin engineDependency;
 
     @Override public void onEnable() {
         val items = Bukkit.getPluginManager().getPlugin("NeigeItems");
@@ -46,6 +48,9 @@ public final class NeigeDungeonPlugin extends JavaPlugin implements Listener {
         }
         if (!new File(getDataFolder(), "item-conditions").exists()) saveResource("item-conditions/example.yml", false);
         saveDefaultConfig();
+        // Bukkit 可以通过 provides 查到名称不同的依赖。停用时按本次实际接入的插件对象判断。
+        itemsDependency = items;
+        engineDependency = engine;
         TeamScreen.install(this, engine);
         service = new DungeonService(this);
         Bukkit.getPluginManager().registerEvents(this, this);
@@ -59,6 +64,8 @@ public final class NeigeDungeonPlugin extends JavaPlugin implements Listener {
     }
 
     @Override public void onDisable() {
+        itemsDependency = null;
+        engineDependency = null;
         stopMetrics();
         if (service != null) {
             try {
@@ -110,14 +117,14 @@ public final class NeigeDungeonPlugin extends JavaPlugin implements Listener {
     }
 
     @EventHandler public void disabled(@NonNull PluginDisableEvent event) {
-        if (service == null || event.getPlugin() == this) return;
-        val name = event.getPlugin().getName();
-        if (name.equals("NeigeItems") || name.equals("NeigeEngine")) {
-            getLogger().warning(name + " 已停用，正在关闭 NeigeDungeon");
+        val other = event.getPlugin();
+        if (service == null || other == this) return;
+        if (other == itemsDependency || other == engineDependency) {
+            getLogger().warning(other.getName() + " 已停用，正在关闭 NeigeDungeon");
             Bukkit.getPluginManager().disablePlugin(this);
             return;
         }
-        if (name.equals("PlaceholderAPI")) removeExpansion();
+        if (other.getName().equals("PlaceholderAPI")) removeExpansion();
     }
 
     public @NonNull DungeonService dungeons() {

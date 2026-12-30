@@ -2,8 +2,8 @@
 
 | 游戏版本 | 服务端与 Java | 插件 | 可选地图 |
 | --- | --- | --- | --- |
-| 1.20.1 | Paper #117，Java 17 | `NeigeDungeon-MC1.20.1-ServerPlugin-Paper-v1.0.1.jar` | `NeigeDungeon-MC1.20.1-EchoChamber-v1.0.1.zip` |
-| 26.3 | Paper #277（1f0289c），Java 25 | `NeigeDungeon-MC26.3-ServerPlugin-Paper-v1.0.1.jar` | `NeigeDungeon-MC26.3-EchoChamber-v1.0.1.zip` |
+| 1.20.1 | Paper #117，Java 17 | `NeigeDungeon-MC1.20.1-ServerPlugin-Paper-v1.0.2.jar` | `NeigeDungeon-MC1.20.1-EchoChamber-v1.0.2.zip` |
+| 26.3 | Paper #277（1f0289c），Java 25 | `NeigeDungeon-MC26.3-ServerPlugin-Paper-v1.0.2.jar` | `NeigeDungeon-MC26.3-EchoChamber-v1.0.2.zip` |
 
 [下载发行包](https://github.com/Neige7/NeigeDungeon/releases)后按[安装顺序](getting-started.md)启用。两个构件分别调用 Paper 私有接口，启动时检查构建号。其他构建、Spigot 和 Folia 均不支持。不要通过更名或编辑插件描述跳过检查。
 

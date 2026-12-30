@@ -2,6 +2,12 @@
 
 See the [1.0.0 release note](../../migrations/1.0.0.md) and [version index](../../../../../server-plugin/src/main/resources/migrations/index.yml). The first public release requires no manual migration. Check the [supported build](compatibility-1201.md) and dependencies first.
 
+## Dependency shutdown in 1.0.2
+
+[No manual migration is required](../../migrations/1.0.2.md). NeigeDungeon tracks the instances that provide NeigeItems and NeigeEngine at startup. When either stops, NeigeDungeon shuts down, returns players and retires the dungeon worlds. A disable event from an older instance with the same name leaves current runs intact.
+
+For a `provides` alias in `plugin.yml`, the log shows the provider's actual name. Verify that the provider supplies the required API and starts after its own dependencies. Check the startup order in the log, especially on Paper 1.20.1 #117. Restart the server after restoring the dependency.
+
 ## Encounter scripts in 1.0.1
 
 [No manual migration is required](../../migrations/1.0.1.md). The full NeigeItems 1.22.3 plugin provides Nashorn 15.11.10. No separate installation is needed. After restarting, play an existing scripted encounter on a test server and check script effects, settlement and return.
