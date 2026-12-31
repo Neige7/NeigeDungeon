@@ -155,6 +155,10 @@ public final class WorldAccess extends WorldFiles {
         level.chunkTaskScheduler.scheduleChunkTask(0, 0, task);
     }
 
+    public boolean pollMainTask() {
+        return level.chunkTaskScheduler.executeMainThreadTask();
+    }
+
     public void releaseRing() {
         // 1.20.1 只使用插件票。
     }

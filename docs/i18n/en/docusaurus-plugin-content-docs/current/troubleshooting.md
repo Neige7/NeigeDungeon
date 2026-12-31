@@ -15,5 +15,6 @@ Record the exact Paper build, Java, dependency versions, encounter ID, map ID an
 | `DISCONNECTED` or return pending | Check identity, seat expiry and origin world. Free inventory space and use `/nd recover` outside the run. Check teleport listeners if blocked again |
 | `UNCONFIRMED` | Audit actual grants by player and instance UUID. Do not replay the action list blindly |
 | World still present | Separate reserves from closing runs. Check players, unload vetoes, background jobs and chunk queues. Never delete by world name prefix |
+| Shutdown left an instance directory | Preserve the run ID, directory and first relevant error. Check guide cleanup, player return and pending chunk tasks separately. Avoid forced unloads. See [shutdown cleanup](upgrading.md) |
 
 For an issue report include minimal reproduction steps, expected behavior and a sanitized error and configuration excerpt.

@@ -126,8 +126,11 @@ final class DungeonGuide implements AutoCloseable {
     private void hide(@NonNull Viewer viewer) {
         val player = viewer.player;
         if (!player.isOnline() || Bukkit.getPlayer(player.getUniqueId()) != player) return;
-        for (val entity : hitboxes) player.hideEntity(plugin, entity);
-        for (val label : labels) player.hideEntity(plugin, label);
+        // Paper 在 onDisable 前已将插件标记为停用，关闭时会直接移除这些实体。
+        if (plugin.isEnabled()) {
+            for (val entity : hitboxes) player.hideEntity(plugin, entity);
+            for (val label : labels) player.hideEntity(plugin, label);
+        }
         hideProjection(viewer);
     }
 
@@ -187,9 +190,12 @@ final class DungeonGuide implements AutoCloseable {
     }
 
     @Override public void close() {
-        viewers.values().forEach(this::hide);
-        viewers.clear();
-        clearEntities();
+        try {
+            viewers.values().forEach(this::hide);
+        } finally {
+            viewers.clear();
+            clearEntities();
+        }
     }
 
     /** 投影仅发送给已建立引擎会话的玩家。 */

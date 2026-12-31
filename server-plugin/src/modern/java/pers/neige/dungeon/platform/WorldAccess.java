@@ -190,6 +190,10 @@ public final class WorldAccess extends WorldFiles {
         level.moonrise$getChunkTaskScheduler().scheduleChunkTask(0, 0, task);
     }
 
+    public boolean pollMainTask() {
+        return level.moonrise$getChunkTaskScheduler().executeMainThreadTask();
+    }
+
     public boolean idle() {
         return queues != null && queues.idle() && !level.getDataStorage().hasPendingWrites();
     }

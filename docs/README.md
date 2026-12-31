@@ -1,4 +1,4 @@
-# NeigeDungeon 1.0.2 使用手册
+# NeigeDungeon 1.0.3 使用手册
 
 **简体中文** · [English](README.en.md) · [在线阅读](https://neige7.github.io/NeigeDungeon/) · [项目首页](../README.md) · [赞助致谢](../README.md#赞助致谢)
 
@@ -12,7 +12,7 @@
 | 制作与接入 | [导入与游戏内编辑](studio.md) · [怪物、变量与事件](authoring.md) · [服务端 API](server-api.md) |
 | 维护 | [升级与回退](upgrading.md) · [排查问题](troubleshooting.md) · [源码与构建](source-guide.md) |
 
-[1.0.2 升级说明](../server-plugin/src/main/resources/migrations/1.0.2.md) · [项目 Skill](../.agents/skills/neige-dungeon/SKILL.md)
+[1.0.3 升级说明](../server-plugin/src/main/resources/migrations/1.0.3.md) · [项目 Skill](../.agents/skills/neige-dungeon/SKILL.md)
 
 ## 本地阅读
 

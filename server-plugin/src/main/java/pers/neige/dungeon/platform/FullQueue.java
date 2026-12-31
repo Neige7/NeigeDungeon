@@ -74,8 +74,10 @@ abstract class FullQueue {
             var installed=queues.clone();
             restore=()->{
                 synchronized(queues) {
-                    for(int i=0;i<queues.length;i++) if(queues[i]!=installed[i] || !queues[i].isEmpty())
-                        throw new IllegalStateException("pending-on-close");
+                    for(int i=0;i<queues.length;i++) {
+                        if(queues[i]!=installed[i] || !old[i].isEmpty()) throw new IllegalStateException("queue-changed " + i);
+                        if(!queues[i].isEmpty()) throw new IllegalStateException("pending-on-close " + i + " size=" + queues[i].size());
+                    }
                     System.arraycopy(old,0,queues,0,queues.length);
                 }
             };

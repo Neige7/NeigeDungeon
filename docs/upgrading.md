@@ -2,6 +2,12 @@
 
 [1.0.0 首次发行说明](../server-plugin/src/main/resources/migrations/1.0.0.md)和[版本索引](../server-plugin/src/main/resources/migrations/index.yml)随插件提供。首次安装无需手动迁移。先核对[对应构建](compatibility-1201.md)和所有前置。
 
+## 1.0.3 的停用清理
+
+从 1.0.2 升级[无需手动迁移](../server-plugin/src/main/resources/migrations/1.0.3.md)。停用时，插件会关闭投影并直接移除引导实体。卸载世界前先处理本副本的主线程区块任务。若无法排空，插件会保留实例目录。
+
+在隔离测试服按[回声引路人](extensions.md)配置示例，执行 `/nd start guide`。在玩家能看到引路人时测试停用，核对返程、引导显示关闭以及世界回收。若清理失败，保留局号、实例目录和首条相关异常，按[排查说明](troubleshooting.md)处理。
+
 ## 1.0.2 的依赖停用
 
 [无需手动迁移](../server-plugin/src/main/resources/migrations/1.0.2.md)。NeigeDungeon 跟踪启动时实际提供 NeigeItems 和 NeigeEngine 的两个插件实例。任一实例停用时，NeigeDungeon 会随之关闭，安排玩家返程并回收副本世界。同名旧实例的停用事件不会影响当前挑战。

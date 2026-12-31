@@ -19,7 +19,7 @@ Both Paper versions use the NeigeItems hook for admission conditions and encount
 | `server-plugin/src/modern/` | Paper 26.3 adapter targeting Java 25 |
 | `examples/` | Encounter files, integrations and versioned terrain |
 
-`build1201` builds 1.20.1, `buildAll` builds 26.3 and `buildBoth` builds both. The outputs are `server-1201/build/libs/NeigeDungeon-paper-1.20.1-1.0.2.jar` and `server-plugin/build/libs/NeigeDungeon-paper-26.3-1.0.2.jar`. Both bundle Colonel Common and multiple-string-searcher. [package.sh](../../../../../.github/scripts/package.sh) creates the [release files](compatibility-1201.md).
+`build1201` builds 1.20.1, `buildAll` builds 26.3 and `buildBoth` builds both. The outputs are `server-1201/build/libs/NeigeDungeon-paper-1.20.1-1.0.3.jar` and `server-plugin/build/libs/NeigeDungeon-paper-26.3-1.0.3.jar`. Both bundle Colonel Common and multiple-string-searcher. [package.sh](../../../../../.github/scripts/package.sh) creates the [release files](compatibility-1201.md).
 
 ## Documentation site
 

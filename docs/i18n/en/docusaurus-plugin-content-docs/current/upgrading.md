@@ -2,6 +2,12 @@
 
 See the [1.0.0 release note](../../migrations/1.0.0.md) and [version index](../../../../../server-plugin/src/main/resources/migrations/index.yml). The first public release requires no manual migration. Check the [supported build](compatibility-1201.md) and dependencies first.
 
+## Shutdown cleanup in 1.0.3
+
+Upgrading from 1.0.2 requires [no manual migration](../../migrations/1.0.3.md). On shutdown, the plugin closes projections and removes guide entities. It processes the instance's pending main-thread chunk tasks before unloading the world. If the queue cannot drain, it keeps the instance directory.
+
+On an isolated server, install the [guide example](extensions.md) and run `/nd start guide`. Test shutdown while the player can see the guide. Check that the player returns, the display closes and the world unloads. If cleanup fails, preserve the run ID, instance directory and first relevant error. See [troubleshooting](troubleshooting.md).
+
 ## Dependency shutdown in 1.0.2
 
 [No manual migration is required](../../migrations/1.0.2.md). NeigeDungeon tracks the instances that provide NeigeItems and NeigeEngine at startup. When either stops, NeigeDungeon shuts down, returns players and retires the dungeon worlds. A disable event from an older instance with the same name leaves current runs intact.

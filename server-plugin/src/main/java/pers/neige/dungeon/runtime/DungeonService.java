@@ -770,7 +770,7 @@ public final class DungeonService implements Listener {
                 }
                 if (!storage.idle() && ++drainTicks < 200) return;
                 if (!storage.idle()) throw new IllegalStateException("区块队列仍忙，请稍后重试");
-                closeLevel();
+                closeLevel(0);
                 cleanup();
                 return;
             }
@@ -829,9 +829,21 @@ public final class DungeonService implements Listener {
             }
         }
 
-        void closeLevel() {
+        void closeLevel(long drainDeadline) {
             if (world == null || Bukkit.getWorld(name) != world || !world.getPlayers().isEmpty()
                     || !Bukkit.isPrimaryThread() || Bukkit.isTickingWorlds()) throw new IllegalStateException("实例无法安全卸载");
+            // 正常退场由 advance 跨刻排空。停用时不再有下一刻，只处理本世界的主线程队列。
+            if (drainDeadline != 0) {
+                while (true) {
+                    if (System.nanoTime() - drainDeadline >= 0 || Thread.currentThread().isInterrupted())
+                        throw new IllegalStateException("停用时区块任务未排空，保留世界");
+                    if (storage.pollMainTask()) continue;
+                    if (storage.idle()) break;
+                    java.util.concurrent.locks.LockSupport.parkNanos(100_000);
+                }
+                if (Bukkit.getWorld(name) != world || !world.getPlayers().isEmpty())
+                    throw new IllegalStateException("排空区块任务期间实例状态已变化");
+            }
             unloading = true;
             try {
                 if (!storage.unload(world)) throw new IllegalStateException("世界卸载被取消");
@@ -892,6 +904,7 @@ public final class DungeonService implements Listener {
             Thread.currentThread().interrupt();
             return;
         }
+        val drainDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         for (val i : List.copyOf(instances.values())) {
             i.ready.completeExceptionally(disabled);
             try {
@@ -899,7 +912,7 @@ public final class DungeonService implements Listener {
                 else {
                     if (i.world != null) {
                         for (val player : List.copyOf(i.world.getPlayers())) evacuate(player);
-                        i.closeLevel();
+                        i.closeLevel(drainDeadline);
                     }
                     if (Bukkit.getWorld(i.name) != null) throw new IllegalStateException("保留已注册世界");
                     i.storage.cleanup();

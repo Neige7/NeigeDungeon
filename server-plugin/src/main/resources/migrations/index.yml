@@ -22,3 +22,11 @@ dependency-shutdown:
   summary: "实际提供 NeigeItems 或 NeigeEngine 的插件停用时，NeigeDungeon 也会关闭。无需手动迁移。"
   # 配置和玩家数据格式不变。
   critical: false
+# 停用时清理引导显示并处理副本区块任务。
+instance-shutdown:
+  # 本条说明对应的插件版本。
+  version: "1.0.3"
+  # 说明回收失败时如何处理实例。
+  summary: "停用时关闭投影、移除引导实体，并在卸载世界前处理本副本的主线程区块任务。无法排空时保留实例目录。无需手动迁移。"
+  # 已有地图、关卡和玩家数据可继续使用。
+  critical: false

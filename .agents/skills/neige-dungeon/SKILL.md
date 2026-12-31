@@ -3,11 +3,12 @@ name: neige-dungeon
 description: Configure and troubleshoot NeigeDungeon on Paper 1.20.1 or 26.3. Use for 副本地图、关卡、组队、门票、战斗、结算、编辑发布 and NeigeDungeon API integrations.
 ---
 
-# NeigeDungeon 1.0.2
+# NeigeDungeon 1.0.3
 
 根据用户语言回答。Use the matching [中文手册](../../../docs/README.md) or [English manual](../../../docs/README.en.md). Start with the installed Paper build and the desired player journey. If a map or encounter already exists, use its actual IDs, coordinates and rules.
 
 - Paper 1.20.1 #117 / Java 17 or Paper 26.3 #277 / Java 25. Require NeigeItems and NeigeEngine on Paper. For menus check the engine mod. Vanilla users can use commands.
+- 1.0.3 停用时关闭引导投影、移除实体，并在卸载前处理本副本的主线程区块任务。Check player return and guide cleanup on an isolated server. If the queue cannot drain, preserve the instance directory and the first relevant error. See [shutdown checks](references/publication.md).
 - 1.0.2 按启动时解析的插件实例处理必需依赖停用，包含 `provides` 别名。Check the provider's actual name and startup order. See [dependency shutdown](../../../docs/i18n/en/docusaurus-plugin-content-docs/current/upgrading.md) before testing on an isolated server.
 - 1.0.1 的关卡脚本沿用 NeigeItems 公开接口。[升级](../../../docs/upgrading.md)后用 NeigeItems 1.22.3 完整插件核对入场条件、脚本效果和结算，无需另装 Nashorn。
 - 地图 ID 对应 `dungeons/`。玩法 ID 对应 `encounters/`。`template` connects them. Keep `challenge`, `policy` and events together. `/nd start` takes an encounter. `/nd create` takes a map.
