@@ -54,6 +54,8 @@
 
 `waves.<名称>` 仍支持原来的单一类型。混编时改为 `waves.<名称>.packs.<组名>`，每组分别填写 provider、type、name、positions 和可选的 health。开源 NeigeMobs 使用 `provider: neigemobs` 和完整的定义 ID，省略 health 时沿用提供者的生命配置。一个定义 ID 在同一关卡内只允许一种来源。
 
+只有实现 [`WaveMob`](authoring.md#按波次生成怪物) 的提供者可接收非空字符串 `argument`。单一波次写在 `waves.guard.argument`。混编按组填写。若原版怪物组误填，按报错路径（例如 `waves.scout.packs.front.argument`）删除该字段。`nd-next` 增加该波的轮次，玩法层数由本局整数单独记录。
+
 每波所有组共享最多 64 个互不重复的候选脚部坐标。每组省略 amount 时每点一只。amount 小于位置数时打乱候选点，跳过危险地面、被阻挡或有活体占位的点，不重复抽取。候选不足或生成被取消会结束本局，不按已完成处理。
 
 |动作或 trigger|行为|
@@ -79,6 +81,10 @@
 |playerKills|personal_dungeon:echo_guard|当前玩家按定义累计的有效击杀|
 
 读取示例为 `playerKills.getOrDefault('dungeon:echo_guard', 0) >= 3`。没有执行者时个人表为空。未开始的波次、未出场的定义可能没有表项。在分支里用 `getOrDefault` 或 `containsKey`。公开变量经 DungeonService.variable 或 PlaceholderAPI 查询，均不修改统计。
+
+首轮只有两只守卫时，若第一条 `slay guard` 请求 `nd-end: success`，另一只守卫在同批死亡，或由该动作在 `nd-end` 前同步击杀，均计入战绩。结算时 `kills.get('guard')` 为 2，`remaining.get('guard')` 为 0，`clears.get('guard')` 为 1。个人击杀按实际归属累计。请求结局后不再触发 `slay`、`clear` 等剧情，也不再接收新的死亡。
+
+按贡献发奖时，在[通关动作](challenges.md#通关战绩)里读 `playerKills`。每人读取自己的击杀表，全队共用 `RESULT` 前冻结的 `mobKills`、波次计数和列表。`kill` 可能由队长代为执行，用它统计个人击杀会把无归属的死亡算给队长。
 
 ## 可逆障碍
 

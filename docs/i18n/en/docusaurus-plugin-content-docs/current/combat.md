@@ -36,6 +36,8 @@ Each delivery automatically accepts one successful transaction per run. Declare 
 
 Use one mob definition or named `packs` per wave. Each pack supplies its own positions and optional provider. Omit `health` to inherit [NeigeMobs settings](authoring.md). A given definition ID must have one source per encounter.
 
+Only a [`WaveMob` provider](authoring.md#spawn-mobs-with-wave-context) can take a nonblank `argument`. Set it at `waves.guard.argument` or inside each mixed pack. If a vanilla pack specifies it, remove the field at the reported path, for example `waves.scout.packs.front.argument`. `nd-next` advances the wave's round. Use a separate run counter for dungeon floors.
+
 | Action or trigger | Meaning |
 | --- | --- |
 | `nd-wave: guard` | First round only |
@@ -47,6 +49,10 @@ Use one mob definition or named `packs` per wave. Each pack supplies its own pos
 | `drained guard` | No targets left after at least one scripted removal. Does not count as a clear |
 
 Delayed or cancelled deaths do not count until committed. Use `victimId`, `attackerId`, `deathCause`, `mobId` and `waveId`. The snapshots `rounds`, `clears`, `roundKills`, `kills`, `remaining`, `cleared`, `mobKills` and `playerKills` distinguish round, cumulative and personal totals. For example, `playerKills.getOrDefault('dungeon:echo_guard', 0) >= 3`.
+
+Suppose round one has two guards and the first `slay guard` requests `nd-end: success`. The second guard counts if it died in the same batch or the action killed it synchronously before `nd-end`. At settlement `kills.get('guard')` is 2, `remaining.get('guard')` is 0 and `clears.get('guard')` is 1. Each killer gets their own credit. Once an ending is requested, the encounter accepts no new deaths and stops dispatching story triggers such as `slay` and `clear`.
+
+For individual [completion rewards](challenges.md#completion-progress), use each recipient's `playerKills`. Everyone shares the same `mobKills`, wave counts and lists frozen before `RESULT`. Counting the executor of `kill` would give the leader credit for unattributed deaths.
 
 ## Restoring walls
 

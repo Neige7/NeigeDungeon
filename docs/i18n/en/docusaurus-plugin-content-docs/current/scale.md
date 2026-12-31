@@ -19,6 +19,10 @@ ticket-chunks: [[12, 12], [13, 12], [14, 12], [15, 12], [15, 13], [15, 14], [15,
 
 `reserve` is required. Use an integer from 0 to 16, or `false` for zero and `true` for one shared world. Entries in `reserve-for` take 1–16 slots each. The combined maximum is 16 per map. Each named encounter must exist and allow this map. Remove its reservation before switching to incompatible terrain. To stop preparing worlds, remove dedicated slots and set `reserve: false`.
 
+On initial load, if `encounters/relay.yml` exists but fails parsing, compilation or a registered provider's argument check, only `reserve-for.relay` is skipped. The example still prepares one shared world. Other valid encounters keep their dedicated slots. Fix the file and run `/nd reload` to restore the slot. On subsequent reloads, these errors leave the previous configuration and pool in place.
+
+A [missing provider warning](extensions.md#validate-each-call) leaves the reservation intact. A compiled encounter must still allow the map even if an add-on later rejects an argument. Per-map limits and the global chunk budget use the full configured counts.
+
 Claims prefer a ready dedicated world, then a ready shared world, then a dedicated or shared world in preparation, in that order. If none exists, the plugin builds one on demand. Manual claims and ordinary editing use shared slots only. Import previews create separate worlds. Reserves do not bypass `policy.max-instances` or [dispatch limits](extensions.md). They start no timers or waves before a claim.
 
 ## Budget for active and idle worlds

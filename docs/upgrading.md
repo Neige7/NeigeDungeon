@@ -2,6 +2,15 @@
 
 [1.0.0 首次发行说明](../server-plugin/src/main/resources/migrations/1.0.0.md)和[版本索引](../server-plugin/src/main/resources/migrations/index.yml)随插件提供。首次安装无需手动迁移。先核对[对应构建](compatibility-1201.md)和所有前置。
 
+## 1.1.0 的波次、动作与战绩
+
+从 1.0.3 升级[无需手动迁移](../server-plugin/src/main/resources/migrations/1.1.0.md)。旧怪物、动作和奖励 lambda 可继续使用。先升级 NeigeDungeon，再启用依赖 [`WaveMob`](authoring.md#按波次生成怪物) 或 [`Reward.WithProgress`](server-api.md#关卡扩展与结算) 的附属。原版怪物和旧提供者省略 `argument`。
+
+- 首次启动检查日志和[专用预备份额](scale.md)。出错关卡会跳过对应的 `reserve-for`，共享份额及其他正常玩法的名额保留。若仅缺少提供者，相关玩法不能开局。
+- 执行 `/nd debug components` 核对注册，再执行 `/nd reload`。已注册组件拒绝参数或发布前发现提供者变更时，旧规则继续有效。按[具体路径](extensions.md#校验每处调用)修正并等注册稳定后重试。编辑器若仅提示文件已写入，请核对备份和依赖后再重载。
+- 若[奖励或复活动作](challenges.md#动作与奖励)提示 `只可用于局内事件`，将报错子项移入局内事件。由其他插件登记怪物的附属可采用[四参数注册](authoring.md#注册提供者)，核对任一插件停用时的回收。
+- 两人组队验证[通关战绩](challenges.md#通关战绩)，再复核复活和无奖励通关。回退时一并还原使用新参数、接口或战绩字段的附属与配置。按局号审计已发奖励，避免重复结算。
+
 ## 1.0.3 的停用清理
 
 从 1.0.2 升级[无需手动迁移](../server-plugin/src/main/resources/migrations/1.0.3.md)。停用时，插件会关闭投影并直接移除引导实体。卸载世界前先处理本副本的主线程区块任务。若无法排空，插件会保留实例目录。

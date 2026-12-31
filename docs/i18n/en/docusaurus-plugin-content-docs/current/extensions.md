@@ -43,12 +43,20 @@ Observers are checked every ten running ticks. A missing layout or unavailable e
 
 ## Register an interaction
 
-Get the [service](server-api.md) from your JavaPlugin. Register on the Paper main thread and keep the three handles for cleanup.
+Get the [service](server-api.md) from your JavaPlugin. Register on the Paper main thread and keep the three handles for cleanup. Import `pers.neige.dungeon.runtime.DungeonProviders`, `pers.neige.dungeon.api.ChallengeStatus` and `java.util.UUID`.
 
 ```java
 var registry = service.providers();
-var action = registry.action(this, "record", "Log a device result", (state, actor, argument) ->
-        getLogger().info(state.id() + " " + argument));
+var action = registry.action(this, "record", "Log a device result", new DungeonProviders.Action() {
+    @Override public void validate(String argument) {
+        if (!"accepted".equals(argument) && !"rejected".equals(argument)) {
+            throw new IllegalArgumentException("Expected accepted or rejected");
+        }
+    }
+    @Override public void execute(ChallengeStatus state, UUID actor, String argument) {
+        getLogger().info(state.id() + " " + argument);
+    }
+});
 var condition = registry.condition(this, "member", "Require a party member", (state, actor) ->
         actor != null && state.members().contains(actor));
 var interaction = registry.interaction(this, "floor", "Check the entry floor", (state, actor, device) ->
@@ -74,9 +82,22 @@ interactions:
     condition: "nd-test: member"
     # 将固定参数传入注册的动作。
     actions: ["nd-component: record accepted"]
+    # 条件未通过时单独记录。
+    else-actions: ["nd-component: record rejected"]
 ```
 
 Use a single line of help up to 256 characters. An action or condition may receive a null player UUID. A rejected interaction leaves the device armed. Keep checks read-only and make changes in the action. Close each registration when the feature is disabled.
+
+## Validate each call
+
+`nd-component: record accepted` passes `accepted` to `record`. Omitting the argument passes the empty string. `Action.validate` is a default no-op, so existing three-argument lambdas remain valid. An override can reject a static argument with `IllegalArgumentException`. The main thread can call it repeatedly. Keep it free of side effects and check changing conditions again in `execute`.
+
+On a test server, change `rejected` to `rejectd` in the example. Even if every player passes the condition, `/nd reload` should point to `interactions.slab.else-actions[0]` and `action:record`. Diagnostics use zero-based indices. Restore the spelling and reload. Every `nd-component` call and [wave argument](authoring.md#spawn-mobs-with-wave-context) gets its own check, including repeated uses of the same provider.
+
+- Missing providers produce a warning on load and prevent affected runs from starting. Inspect their names and owners with `/nd debug components`. A missing provider cannot mask an invalid argument for another registered provider.
+- If a registered provider rejects an argument, the initial load skips the encounter and its [dedicated reserves](scale.md). A later reload rejects the entire change and keeps the active rules and pool.
+- After checking all encounters, NeigeDungeon compares every required provider with its registration at validation time. Publication fails if another encounter's validator withdrew a provider, replaced it under the same name or registered a previously missing provider. If you see `校验期间提供者已变化`, let the add-ons finish registering and reload again.
+- Admission, queue dispatch and the final check after world delivery all verify registrations, static arguments, mob types and variable keys. Even an encounter that only uses a variable can fail entry if its key becomes unavailable while the party waits. The [editor](studio.md#publish-or-restore) checks providers during validation and publication.
 
 ## Events and diagnostics
 

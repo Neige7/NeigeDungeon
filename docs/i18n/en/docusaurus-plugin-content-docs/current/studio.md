@@ -89,6 +89,10 @@ Review the result in `/nd edit panel`. Check the example against [studio.yml](..
 
 ## Publish or restore
 
+Both `/nd edit check` and `/nd edit publish` require registered providers and validate each [component action](extensions.md#validate-each-call) and [mob argument](authoring.md#spawn-mobs-with-wave-context). Editor line numbers start at 1. A diagnostic using `actions[0]` means the first item. Validation does not execute actions or spawn mobs.
+
+Terrain capture is followed by another check before writing. After the file is written, the main thread verifies the bindings again before installing the new rules. If the file was written but dependencies changed, the active rules stay in place. Keep the file and backup UUID. Check the map, provider registration and argument definitions, restore dependencies or correct the file, then run `/nd reload`. A backup UUID alone does not confirm publication.
+
 - `check` validates the draft. `publish` saves the encounter including its policy and block overrides. `undo` retains up to 32 changes. Leaving discards an unpublished draft.
 - `publish edition` writes a new terrain template for a fixed region map. The encounter switches to it and baked blocks leave the override list. The original stays intact. Dynamic `parameters.map` cannot be baked directly.
 - `rollback <backup UUID>` loads a historical draft only. Discard pending changes before switching maps. Run `check` and `publish` again to commit it.

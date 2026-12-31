@@ -69,9 +69,19 @@ dispatch:
 
 在主线程取得 `NeigeDungeonPlugin.dungeons().providers()` 返回的 [DungeonProviders](../server-plugin/src/main/java/pers/neige/dungeon/runtime/DungeonProviders.java)。服务与注册表位于 `pers.neige.dungeon.runtime`，状态快照位于 `pers.neige.dungeon.api`，事件位于 `pers.neige.dungeon.api.event`。以下代码放在依赖 NeigeDungeon 的 JavaPlugin 实例中，参数 `registry` 为该注册表。示例日志只记录机关结果。
 
+导入 `pers.neige.dungeon.runtime.DungeonProviders`、`pers.neige.dungeon.api.ChallengeStatus` 和 `java.util.UUID`。`Action.validate` 中只检查参数，真正记录结果的代码放在 `execute`。
+
 ```java
-var action = registry.action(this, "record", "记录交互结果", (state, actor, argument) ->
-        getLogger().info(state.id() + " " + argument));
+var action = registry.action(this, "record", "记录交互结果", new DungeonProviders.Action() {
+    @Override public void validate(String argument) {
+        if (!"accepted".equals(argument) && !"rejected".equals(argument)) {
+            throw new IllegalArgumentException("需要 accepted 或 rejected");
+        }
+    }
+    @Override public void execute(ChallengeStatus state, UUID actor, String argument) {
+        getLogger().info(state.id() + " " + argument);
+    }
+});
 var condition = registry.condition(this, "member", "需要玩家触发", (state, actor) ->
         actor != null && state.members().contains(actor));
 var interaction = registry.interaction(this, "floor", "核对出生点地板", (state, actor, device) ->
@@ -97,7 +107,20 @@ interactions:
     condition: "nd-test: member"
     # 经 NeigeItems 动作传入固定参数。
     actions: ["nd-component: record accepted"]
+    # 条件未通过时传入另一个经过校验的参数。
+    else-actions: ["nd-component: record rejected"]
 ```
+
+### 校验每处调用
+
+`nd-component: record accepted` 将 `accepted` 交给 `record`，省略参数则传空串。`validate` 默认不做检查，原来的三参数动作 lambda 可继续使用。重写该方法时只检查静态参数，失败抛出 `IllegalArgumentException`。主线程可能多次调用校验器，执行时仍要复核会变化的条件。
+
+在测试服把上例的 `rejected` 拼成 `rejectd`，即使每次交互都满足条件，`/nd reload` 也应指出 `interactions.slab.else-actions[0]` 和 `action:record`。路径里的序号从 0 起。改回后再重载。每处 `nd-component` 和[波次怪物参数](authoring.md#按波次生成怪物)分别检查，相同提供者不会只检查第一次调用。
+
+- 加载时缺少提供者会告警，相关玩法无法开局。用 `/nd debug components` 核实注册名和所有者。即使同一关卡还缺少其他提供者，已注册组件的非法参数仍会报错。
+- 已注册组件拒绝参数时，首次加载停用出错关卡并跳过该 ID 的[专用预备份额](scale.md)。后续重载拒绝整次变更，保留旧规则和预备池。
+- 所有关卡校验结束后，发布前逐一核对各关卡引用的全部提供者。即使是另一个关卡的校验器撤销了先前的注册、换了同名实现或补上原先缺失的提供者，也会拒绝本次发布。遇到 `校验期间提供者已变化` 时，先让附属完成注册，再重新加载。
+- 开本、队列派发及世界交付后入场前均复核提供者身份、静态参数、怪物类型和变量键。即使关卡只引用变量，等待期间该键失效也会阻止入场。[编辑器](studio.md#发布地形和回滚)也会在检查和发布时复核。
 
 组件名以小写字母开头，后续可含小写字母、数字、下划线和短横线，最多 48 字符。同类型同名注册会失败。帮助为单行，最多 256 字。动作可接收一个原样传递的字符串参数。条件和动作在实例上下文执行时，玩家 UUID 可为空。交互收到的是成员 UUID 与机关 ID，返回 false 保留本次机关。条件及交互校验应无副作用，修改只在动作中做。不要阻塞主线程或跨线程操作 Bukkit。
 

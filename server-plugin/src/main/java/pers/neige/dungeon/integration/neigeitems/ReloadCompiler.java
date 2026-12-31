@@ -81,10 +81,15 @@ public final class ReloadCompiler implements ChallengeRules.Compiler {
     }
 
     @Override public ChallengeRules.@NonNull Reward prepare(@NonNull List<?> definitions) {
+        return prepare(definitions, "challenge.reward-actions");
+    }
+
+    @Override public ChallengeRules.@NonNull Reward prepare(@NonNull List<?> definitions, @NonNull String path) {
         // 任意复合奖励可能调用附属的动作解析器，交回主线程绑定。
         val target = new ChallengeRules.Reward[1];
-        onMain(() -> target[0] = manager.prepare(definitions));
-        return (player, launch, instance) -> target[0].give(player, launch, instance);
+        onMain(() -> target[0] = manager.prepare(definitions, path));
+        return (ChallengeRules.Reward.WithProgress) (player, launch, instance, progress) ->
+                target[0].give(player, launch, instance, progress);
     }
 
     @Override public void onMain(@NonNull Runnable validation) {

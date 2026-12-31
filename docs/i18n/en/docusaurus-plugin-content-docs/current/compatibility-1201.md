@@ -2,8 +2,8 @@
 
 | Minecraft | Backend and Java | Plugin | Optional map |
 | --- | --- | --- | --- |
-| 1.20.1 | Paper #117, Java 17 | `NeigeDungeon-MC1.20.1-ServerPlugin-Paper-v1.0.3.jar` | `NeigeDungeon-MC1.20.1-EchoChamber-v1.0.3.zip` |
-| 26.3 | Paper #277 (1f0289c), Java 25 | `NeigeDungeon-MC26.3-ServerPlugin-Paper-v1.0.3.jar` | `NeigeDungeon-MC26.3-EchoChamber-v1.0.3.zip` |
+| 1.20.1 | Paper #117, Java 17 | `NeigeDungeon-MC1.20.1-ServerPlugin-Paper-v1.1.0.jar` | `NeigeDungeon-MC1.20.1-EchoChamber-v1.1.0.zip` |
+| 26.3 | Paper #277 (1f0289c), Java 25 | `NeigeDungeon-MC26.3-ServerPlugin-Paper-v1.1.0.jar` | `NeigeDungeon-MC26.3-EchoChamber-v1.1.0.zip` |
 
 Download the [release](https://github.com/Neige7/NeigeDungeon/releases) and follow the [installation order](getting-started.md). Both JARs call version-specific Paper internals and verify the build on startup. Other Paper builds, Spigot and Folia are unsupported. Renaming a JAR or editing its descriptor cannot make another platform compatible.
 

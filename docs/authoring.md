@@ -19,7 +19,7 @@
 1. 安装本版[回声石室](encounters.md)和 NeigeItems，等待预热完成。在其他世界执行 `/nd edit open echo`。进入独立副本后用 `/nd edit info` 查看会话。不会执行关卡脚本、扣票或发奖。
 2. 站在第一室 (203, 66, 204)，执行 `/nd edit spawn` 和 `/nd edit block GOLD_BLOCK`。出生点变成当前脚部位置，脚下预览金块。执行 `/nd edit undo` 可撤销最后一次修改。
 3. 用 `/nd edit action events.lock-hall add nd-broadcast: 欢迎来到回声石室` 追加一条动作。用 `/nd edit condition events.lock-hall numbers.get('charges') == 0` 设置条件。修改后先用 NeigeItems 编译，出错不替换当前草稿。
-4. 执行 `/nd edit check` 核对引用、脚本、波次位置、出生点、终点、门与机关，再执行 `/nd edit publish`。等到返回备份 UUID 才算发布完成。新开局使用新版本，已经领取地图的挑战仍持有旧版。该关卡的排队请求取消，旧版菜单和开本提议失效。
+4. 执行 `/nd edit check` 核对引用、脚本、波次位置、出生点、终点、门与机关，再执行 `/nd edit publish`。保存备份 UUID 并确认收到发布成功提示。若仅提示文件已写入，按[发布与回滚](studio.md#发布地形和回滚)处理。成功后新开局使用新版本，已经领取地图的挑战仍持有旧版。该关卡的排队请求取消，旧版菜单和开本提议失效。
 5. 如需撤回，仍在该关卡编辑会话中执行 `/nd edit rollback <备份 UUID>`。这一步只把历史文本读成草稿。再次检查并发布，当前版也会成为一份新备份。最后用 `/nd edit cancel` 退出。
 
 ### 命令速查
@@ -121,8 +121,50 @@ var sign = providers.display(this, "guide", (instance, at, content) -> {
 ```
 
 - 名称以小写字母开头，最长 48 字符，仅使用小写字母、数字、下划线和短横线。相同类别重名直接拒绝。主动撤销调用返回值的 `close()`，插件停用时自动撤销。同名重新注册不能接管旧局。只结束引用失效提供者的对局。
-- Mob 必须返回新建、有效、属于本局世界的非玩家生物。关卡覆盖名称与生命值，以 UUID 记录归属。提供者自行负责额外召唤物和外部奖励。Display 返回的句柄负责撤销本次显示及相关任务。提供者初始化到一半抛错时，自行清理尚未交出的资源。
+- 若生成器借用另一插件登记实体，调用 `providers.mob(this, "guard", provider, dependency)`，最后一项传登记插件的 `Plugin` 实例。注册时两者都要启用。任一停用时，副本先撤销注册并在登记服务关闭前移除该提供者的波次怪物。自己管理实体时继续用三参数注册。
+- Mob 必须返回新建、有效、属于本局世界的非玩家生物。关卡覆盖名称，显式指定 `health` 时覆盖生命值，以 UUID 记录归属。提供者自行负责额外召唤物和外部奖励。Display 返回的句柄负责撤销本次显示及相关任务。提供者初始化到一半抛错时，自行清理尚未交出的资源。
 - Variable 只读，接收当前玩家、不可变挑战快照和固定键。Mob 与 Variable 可实现 `supports`，用于在发布及开局前验证 ID。PAPI 只检查扩展是否注册，具体参数需在有玩家时验证。不要在读取器里扣物、执行指令或递归解析占位符。
+
+### 按波次生成怪物
+
+在上例的附属中导入 `pers.neige.dungeon.runtime.DungeonProviders`、`org.bukkit.Location` 和 `org.bukkit.entity.Husk`。仍用 `providers.mob` 注册。需要读取本局信息时，实现 `DungeonProviders.WaveMob`。下面的提供者只接受 `stone` 类型，允许用 `glow` 标记整组守卫。
+
+```java
+var waves = providers.mob(this, "stone-wave", new DungeonProviders.WaveMob() {
+    @Override public boolean supports(String type) {
+        return "stone".equals(type);
+    }
+
+    @Override public void validate(String type, String argument) {
+        if (!argument.isEmpty() && !"glow".equals(argument)) {
+            throw new IllegalArgumentException("仅支持 glow 或省略 argument");
+        }
+    }
+
+    @Override public Husk spawn(String type, Location at, DungeonProviders.WaveContext ctx) {
+        int floor = ctx.numbers().getOrDefault("floor", 1);
+        getLogger().fine(ctx.challenge().id() + " " + ctx.wave() + " round=" + ctx.round() + " floor=" + floor);
+        var mob = at.getWorld().spawn(at, Husk.class);
+        mob.setGlowing("glow".equals(ctx.argument()));
+        return mob;
+    }
+});
+```
+
+在测试服的 [`encounters/echo.yml`](../examples/echo/encounters/echo.yml) 中，合并以下片段到 `waves.guard`。替换原有 `type`，保留 `name`、`positions` 和 `health`。启用附属后执行 `/nd reload` 和 `/nd start echo`，在大厅集结，检查三名守卫是否发光。把 `glow` 改为 `glo` 后重载应定位到 `waves.guard.argument`，原配置继续生效。
+
+```yaml
+# 本附属注册的波次怪物提供者。
+provider: stone-wave
+# 由该提供者识别的类型。
+type: stone
+# 本组生成发光守卫，省略时不发光。
+argument: glow
+```
+
+首次生成本组怪物时创建 `WaveContext`，组内实体共用该快照。`challenge().id()` 为本局 UUID，`wave()` 为波次名，`round()` 是该波从 1 开始的轮次。`numbers()` 是当时本局整数的只读副本。关卡可自行声明 `numbers.floor` 表示楼层，示例未声明时取 1。`argument()` 是该组的固定字符串，省略时收到空串。混编时将 `argument` 写在 `waves.<波次>.packs.<组名>` 下，各组独立。
+
+`validate(type, argument)` 默认不做检查。附属可在主线程校验静态参数并用 `IllegalArgumentException` 说明原因。`supports(type)` 仍单独检查类型可用性。`WaveMob` 也可用三参数 lambda 实现。不要直接调用它的两参数 `spawn`，缺少波次上下文时会抛出 `IllegalStateException`。旧 `Mob` 的两参数 lambda 保持有效。原版怪物和旧提供者都应省略 `argument`，显式空串也会被配置检查拒绝。
 
 ### 变量
 
@@ -146,9 +188,9 @@ var sign = providers.display(this, "guide", (instance, at, content) -> {
 |---|---|
 |DungeonCheckEvent.ADMISSION、ENTRY|申请领取实例后整队检查一次，地图准备完成后按成员检查。任一取消则整队不扣票、不入场。|
 |DungeonCheckEvent.LEAVE|可否决主动离开。断线、跨世界离场、强制终止及系统撤离不允许拦截。|
-|DungeonCheckEvent.COMPLETE|满足通关条件后只发一次。取消按 ABORTED 处理。可调用 `defer(12)` 延迟 12 刻，多监听器取最大延迟，范围 0 至 200 刻。仍检查时限、在场和生存状态。|
+|DungeonCheckEvent.COMPLETE|满足通关条件后只发一次。取消按 ABORTED 处理。可调用 `defer(12)` 延迟 12 刻，多监听器取最大延迟，范围 0 至 200 刻。仍检查时限、在场和生存状态。若剧情或回调撤销本局提供者，提交成功结果时改为 `CONTENT_ERROR`，不发奖。|
 |DungeonEvent.STARTED、DOWNED、REVIVED、REJOINED|开场成功、倒地、复活、按原席位重连。只读通知。|
-|DungeonEvent.RESULT|结果已锁定，结算动作尚未执行。不得在此重复发奖。|
+|DungeonEvent.RESULT|结果已锁定，有奖关卡的[奖励动作战绩](challenges.md#通关战绩)已经冻结，动作尚未执行。不得在此重复发奖。|
 |DungeonEvent.SETTLED 或 UNCONFIRMED|通关奖励已确认，或执行报错、等待超时。未确认时人工核对，不重放奖励。|
 |DungeonEvent.RETURNED、CLOSED|在线成员已撤离，随后世界关闭并解除成员锁。离线角色另由返程记录恢复。|
 

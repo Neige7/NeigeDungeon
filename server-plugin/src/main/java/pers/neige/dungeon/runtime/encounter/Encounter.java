@@ -113,23 +113,41 @@ public final class Encounter {
         }
     }
 
-    public @NonNull Map<String, Object> parameters(@Nullable Player player) {
-        val data = launch.bindings();
-        data.put("dungeonId", dungeon.id().toString());
+    /** 结算只冻结本局数据，不触发外部变量读取或条件回调。 */
+    public @NonNull Map<UUID, Map<String, Object>> progress(@NonNull List<UUID> roster, @NonNull Set<UUID> down) {
+        val result = new HashMap<UUID, Map<String, Object>>();
+        val data = new HashMap<String, Object>();
+        bindProgress(data, null);
+        // 全队共用已冻结的计数和列表。每人只替换自己的击杀表，不读取任何附属变量。
+        for (val id : roster) {
+            if (down.contains(id)) continue;
+            data.put("playerKills", combat.playerKills(id));
+            result.put(id, Map.copyOf(data));
+        }
+        return Map.copyOf(result);
+    }
+
+    private void bindProgress(@NonNull Map<String, Object> data, @Nullable Player player) {
         data.put("tick", tick);
-        data.put("timers", Set.copyOf(timers.keySet()));
         data.put("numbers", Map.copyOf(numbers));
         val copy = new HashMap<String, List<String>>();
         lists.forEach((key, values) -> copy.put(key, List.copyOf(values)));
         data.put("lists", Map.copyOf(copy));
-        data.put("areaCounts", Map.copyOf(counts));
         data.put("memberCount", members.size());
+        combat.bind(data, player);
+    }
+
+    public @NonNull Map<String, Object> parameters(@Nullable Player player) {
+        val data = launch.bindings();
+        data.put("dungeonId", dungeon.id().toString());
+        data.put("timers", Set.copyOf(timers.keySet()));
+        data.put("areaCounts", Map.copyOf(counts));
+        bindProgress(data, player);
         if (plan.componentTests) {
             data.put("checks", (java.util.function.Predicate<String>) name -> !ending() && Bukkit.isPrimaryThread()
                     && providers.get("condition:" + name, DungeonProviders.Condition.class)
                     .test(status.get(), player == null ? null : player.getUniqueId()));
         }
-        combat.bind(data, player);
         if (player != null && !plan.variables.isEmpty()) {
             val values = new HashMap<String, String>();
             for (val name : plan.variables.keySet()) values.put(name, read(player, name));
@@ -147,6 +165,10 @@ public final class Encounter {
 
     @NonNull UUID dungeonId() {
         return dungeon.id();
+    }
+
+    DungeonProviders.@NonNull WaveContext spawning(@NonNull String wave, int round, EncounterPlan.@NonNull Pack pack) {
+        return new DungeonProviders.WaveContext(status.get(), wave, round, numbers, plan.argument(pack));
     }
 
     public void departed(@NonNull UUID id) {
@@ -377,6 +399,7 @@ public final class Encounter {
                     case "failure" -> Outcome.FAILURE;
                     default -> throw new IllegalArgumentException(value);
                 };
+                combat.finishDeaths();
                 timers.clear();
             }
             case "nd-stop" -> timers.remove(value);

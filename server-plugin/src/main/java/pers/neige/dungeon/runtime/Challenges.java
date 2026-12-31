@@ -91,13 +91,13 @@ public final class Challenges {
         private final @NonNull ReloadCompiler pending = new ReloadCompiler(compiler, borrowed);
         private final @NonNull Map<String, ChallengeRules> next = new LinkedHashMap<>();
         private final @NonNull Map<String, List<Runnable>> checks = new HashMap<>();
-        private final @NonNull List<String> failures = new ArrayList<>();
+        private final @NonNull Map<String, String> failures = new LinkedHashMap<>();
         private final boolean initial = generation == 0;
 
         void load(Template.@NonNull Catalog catalog, @NonNull Map<String, Template> previous) {
             val templates = catalog.maps();
-            failures.addAll(catalog.failures().values());
-            if (!initial && !failures.isEmpty()) throw new IllegalArgumentException(failures.get(0));
+            failures.putAll(catalog.failures());
+            if (!initial && !failures.isEmpty()) throw new IllegalArgumentException(failures.values().iterator().next());
             // 动态开本可引用其它地图，命名物品条件也可能跨玩法使用。
             // 多次分散编辑后合并脚本环境，避免每个玩法长期占用一份完整的脚本库。
             boolean reuse = oldScripts.values().stream().map(Scripts::engine).distinct().limit(3).count() < 3
@@ -128,28 +128,56 @@ public final class Challenges {
         private void reject(@NonNull String id, @NonNull Throwable error) {
             val message = "encounters/" + id + ".yml " + error.getMessage();
             if (!initial) throw new IllegalArgumentException(message, error);
-            failures.add(message);
+            failures.put(id, message);
             next.remove(id);
+        }
+
+        @NonNull Map<String, Template> activeMaps(Template.@NonNull Catalog catalog) {
+            if (!initial || failures.isEmpty()) return catalog.maps();
+            val maps = new HashMap<>(catalog.maps());
+            maps.replaceAll((id, map) -> {
+                val reserves = new HashMap<>(map.reserves());
+                if (!reserves.keySet().removeAll(failures.keySet())) return map;
+                return new Template(id, map.area(), map.x(), map.y(), map.z(), Map.copyOf(reserves), map.terrain(),
+                        map.configSwap(), map.mainQueue(), map.border(), map.immediateDelivery(), map.ticking());
+            });
+            return Map.copyOf(maps);
         }
 
         @NonNull Runnable prepare(Template.@NonNull Catalog catalog) {
             val compiled = pending.bind();
+            // 首载时保留已编译的地图约束，附属校验失败也不能掩盖专属预备池的地图错配。
+            val candidates = initial ? Map.copyOf(next) : next;
+            val bindings = new LinkedHashMap<String, DungeonProviders.Binding>();
             for (val id : List.copyOf(next.keySet())) {
                 try {
                     checks.getOrDefault(id, List.of()).forEach(Runnable::run);
-                    val error = missing(next.get(id), service.providers().new Binding());
+                    val plan = next.get(id).encounter();
+                    if (plan == null) continue;
+                    val binding = service.providers().new Binding();
+                    val error = binding.validate(plan, true);
                     if (error != null) plugin.getLogger().warning("encounters/" + id + ".yml " + error);
+                    if (!plan.requirements().isEmpty()) bindings.put(id, binding);
                 } catch (RuntimeException | LinkageError e) {
                     reject(id, e);
                 }
             }
-            failures.forEach(error -> plugin.getLogger().warning("未启用 " + error));
+            failures.values().forEach(error -> plugin.getLogger().warning("未启用 " + error));
             for (val map : catalog.maps().values()) {
                 for (val id : map.reserves().keySet()) {
-                    if (!id.isEmpty()) checkReserve(map, id, next.get(id));
+                    if (id.isEmpty()) continue;
+                    val rule = candidates.get(id);
+                    if (rule != null || !failures.containsKey(id)) checkReserve(map, id, rule);
                 }
             }
             val notices = messages.prepare(catalog.config(), compiler);
+            bindings.forEach((id, binding) -> {
+                try {
+                    binding.verifyComponents(next.get(id).encounter());
+                } catch (IllegalArgumentException e) {
+                    throw new IllegalArgumentException("encounters/" + id + ".yml " + e.getMessage(), e);
+                }
+            });
             val owners = new HashMap<String, Scripts>();
             for (val id : next.keySet()) {
                 val owner = checks.containsKey(id) ? compiled : oldScripts.get(id);
@@ -233,7 +261,7 @@ public final class Challenges {
     }
 
     static @Nullable String missing(@NonNull ChallengeRules rule, DungeonProviders.@NonNull Binding binding) {
-        return rule.encounter() == null ? null : binding.validate(rule.encounter());
+        return rule.encounter() == null ? null : binding.validate(rule.encounter(), false);
     }
 
     public @NonNull List<String> templates() {
@@ -901,6 +929,8 @@ public final class Challenges {
                             return;
                         }
                     }
+                    // 等待世界交付期间，附属可能重载过动作参数、怪物类型或变量声明。
+                    providers.recheck();
                     if (!validate(roster, launch, policy, providers, this) || result != null) {
                         finish(Result.ENTRY_FAILED);
                         return;
@@ -1056,8 +1086,20 @@ public final class Challenges {
 
         boolean finish(@NonNull Result reason) {
             if (result != null) return false;
+            // 剧情动作与 COMPLETE 回调可能撤掉本局的提供者，不能等到下一刻才发现。
+            if (reason == Result.COMPLETE) {
+                val issue = problem();
+                if (issue != null) {
+                    plugin.getLogger().warning("encounters/" + launch.template() + ".yml " + issue);
+                    reason = Result.CONTENT_ERROR;
+                }
+            }
             result = reason;
             phase = reason == Result.COMPLETE ? Phase.SETTLING : Phase.RETURNING;
+            val noReward = game != null && game.outcome() == Encounter.Outcome.NO_REWARD;
+            // RESULT 会触发附属清理，先为每位可领奖成员固定战绩。
+            val progress = reason == Result.COMPLETE && !noReward && game != null && rule.actions() != null
+                    ? game.progress(roster, down) : Map.<UUID, Map<String, Object>>of();
             if (game != null) game.stop();
             if (game != null && game.plan.usesLocalItems()) for (val id : roster) {
                 val p = Bukkit.getPlayer(id);
@@ -1071,7 +1113,7 @@ public final class Challenges {
             }
             // 先锁定唯一结果，再调用可能触发其他事件的外部动作。失败只记录，不重复发奖。
             tell("complete");
-            if (game != null && game.outcome() == Encounter.Outcome.NO_REWARD) {
+            if (noReward) {
                 work = CompletableFuture.completedFuture(null);
                 return true;
             }
@@ -1084,7 +1126,8 @@ public final class Challenges {
                     if (rule.actions() != null) {
                         val logger = plugin.getLogger();
                         val runId = claim.id();
-                        rewards.put(id, rule.actions().give(player, launch, runId).whenComplete((ignored, error) -> {
+                        val data = progress.getOrDefault(id, Map.of());
+                        rewards.put(id, rule.actions().give(player, launch, runId, data).whenComplete((ignored, error) -> {
                             if (error != null) logger.log(Level.WARNING, "通关动作失败 " + runId + " " + id, error);
                         }));
                     } else rewards.put(id, CompletableFuture.completedFuture(null));

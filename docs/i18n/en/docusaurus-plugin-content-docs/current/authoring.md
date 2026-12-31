@@ -43,7 +43,50 @@ var sign = providers.display(this, "guide", (instance, at, content) -> {
 
 Names start with a lowercase letter and use up to 48 lowercase letters, digits, underscores or hyphens. Each category rejects duplicates. Close the returned handle to unregister. Disable also revokes it. Registering the same name cannot take over an existing run. Only dependent runs are affected.
 
+If another plugin tracks the entities, call `providers.mob(this, "guard", provider, dependency)` with that plugin's `Plugin` instance as the last argument. Both plugins must be enabled at registration. Disabling either revokes the registration and removes this provider's wave mobs before the tracking service closes. Keep the three-argument registration when your plugin manages its own entities.
+
 A mob provider returns a new valid non-player living entity in the instance world. A display returns cleanup for its own resources and scheduled tasks. Clean up partial work if initialization throws. A variable reader must be read-only. Mob and variable providers can implement `supports` for preflight validation.
+
+## Spawn mobs with wave context
+
+Import `pers.neige.dungeon.runtime.DungeonProviders`, `org.bukkit.Location` and `org.bukkit.entity.Husk` in the add-on above. Use the same `providers.mob` registration with a `DungeonProviders.WaveMob` implementation. This provider accepts the type `stone` and lets a pack opt into glowing guards.
+
+```java
+var waves = providers.mob(this, "stone-wave", new DungeonProviders.WaveMob() {
+    @Override public boolean supports(String type) {
+        return "stone".equals(type);
+    }
+
+    @Override public void validate(String type, String argument) {
+        if (!argument.isEmpty() && !"glow".equals(argument)) {
+            throw new IllegalArgumentException("Expected glow or no argument");
+        }
+    }
+
+    @Override public Husk spawn(String type, Location at, DungeonProviders.WaveContext ctx) {
+        int floor = ctx.numbers().getOrDefault("floor", 1);
+        getLogger().fine(ctx.challenge().id() + " " + ctx.wave() + " round=" + ctx.round() + " floor=" + floor);
+        var mob = at.getWorld().spawn(at, Husk.class);
+        mob.setGlowing("glow".equals(ctx.argument()));
+        return mob;
+    }
+});
+```
+
+Merge this fragment into `waves.guard` in [`encounters/echo.yml`](../../../../../examples/echo/encounters/echo.yml) on a test server. Replace the existing `type` and keep `name`, `positions` and `health`. Enable the add-on, run `/nd reload` and `/nd start echo`, then gather in the hall. All three guards should glow. Change `glow` to `glo` and reload. The error should point to `waves.guard.argument` and the previous definitions should stay active.
+
+```yaml
+# 本附属注册的波次怪物提供者。
+provider: stone-wave
+# 由该提供者识别的类型。
+type: stone
+# 本组生成发光守卫，省略时不发光。
+argument: glow
+```
+
+The first spawn in each pack captures a `WaveContext` shared by that pack. `challenge().id()` identifies the instance, `wave()` names the wave and `round()` starts at 1 for each wave. `numbers()` is an immutable copy of the run counters at that time. Track dungeon floors separately with a counter such as `numbers.floor`, which the example defaults to 1. `argument()` is a fixed string and defaults to the empty string when omitted. Each mixed pack can have its own `argument` under `waves.<wave>.packs.<pack>`.
+
+`validate(type, argument)` does nothing by default. Override it to check static arguments on the main thread and throw `IllegalArgumentException` for invalid ones. `supports(type)` still checks type availability separately. A three-argument lambda also implements `WaveMob`. Calling its two-argument `spawn` directly throws `IllegalStateException` because the context is missing. Existing two-argument `Mob` lambdas still work. Omit `argument` for vanilla mobs and legacy providers. An explicitly blank string fails configuration validation.
 
 ## Bind providers to an encounter
 
@@ -91,6 +134,6 @@ Use `@EventHandler` and inspect `event.getKind()`. Snapshots carry UUIDs and mem
 
 1. `DungeonCheckEvent.Kind.ADMISSION` checks the group and `ENTRY` checks each member after map delivery. Veto before charging. `LEAVE` covers voluntary exits only.
 2. `DungeonEvent` reports `STARTED`, `DOWNED`, `REVIVED` and `REJOINED`. `DungeonTeamEvent` and `DungeonTriggerEvent` report [team and encounter changes](extensions.md).
-3. `DungeonCheckEvent.Kind.COMPLETE` can veto or call `defer(12)`. The largest delay wins within 0–200 ticks. Presence, health and timeout still apply.
-4. `RESULT` fixes the outcome before reward actions. `SETTLED` confirms completion or `UNCONFIRMED` calls for manual review. Never repeat rewards from a listener.
+3. `DungeonCheckEvent.Kind.COMPLETE` can veto or call `defer(12)`. The largest delay wins within 0–200 ticks. Presence, health and timeout still apply. If a story action or listener withdraws a required provider, an attempted completion becomes `CONTENT_ERROR` without rewards.
+4. At `RESULT` the outcome is final and [completion progress](challenges.md#completion-progress) for reward actions is already frozen. The actions run afterward. `SETTLED` confirms completion or `UNCONFIRMED` calls for manual review. Never repeat rewards from a listener.
 5. `RETURNED` means online members left. `CLOSED` means the world has closed and member locks are released. Offline players recover separately.

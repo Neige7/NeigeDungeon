@@ -57,9 +57,41 @@ challenge:
 
 - 按每局冻结的成员名单逐人结算。先发原版经验，再求值各自的 NeigeItems Actions。上例每人合计 10 点，内置奖励和动作可以单独使用。只发原版经验时删除 `reward-actions` 或写空列表，仍需安装 NeigeItems。
 - 动作列表在配置加载时交给 NeigeItems 的 `BaseActionManager` 编译。每人使用新的 `ActionContext`，执行者是本人，参数 `dungeonId` 是本局 UUID 字符串，`templateId` 是玩法 ID，`mapId` 是地图 ID。没有 Kether 或 JEXL 解析器。不要把玩家输入当成可执行配置。
+- 通关和复活动作没有局内事件上下文。若 NeigeItems 将某项编译为调用局内操作的 `StringAction`，例如 `nd-component: record accepted` 或 `neigedungeon.nd-component: record accepted`，加载时会指出 `challenge.reward-actions[0].actions[0]` 或 `policy.revive-actions[0]` 等子项。将此调用移到[局内事件](extensions.md#校验每处调用)。普通消息、条件或 JS 文本中提及动作名不受影响。
 - NeigeDungeon 不修改 OP 身份，也不为奖励临时授权。动作是服主管理的可信配置，执行权限和副作用仍取决于动作本身。请勿配置提权、重复派发或引用已卸载世界的长时间任务。
 - 本局只确认一次结果。停止、异常或超过 600 刻仍未完成的动作会提示核对局号，避免自动重放已生效的奖励。外部动作可能已产生部分效果，超时不会撤回外部操作。这里没有跨崩溃发奖账本。
 - 组队指令和 NeigeEngine 界面见[运营手册](operations.md)。关卡内的门票、死亡和断线规则按玩法配置。终点和通关奖只计算存活成员。
+
+### 通关战绩
+
+带 `events` 和 `challenge.reward-actions` 的关卡在有奖通关时，先冻结一次全队进度，为名册中每位未倒地成员填入各自的 `playerKills`，再停止关卡并发出 `RESULT`。即使监听器随后清理局内数据，所有领奖人的动作仍读取同一时刻的计数和列表。
+
+若 `slay` 提前请求结局，战绩仍包含[同批死亡及结局前的同步击杀](combat.md#波次复用与归属)。发奖时成员须在线且未倒地，已经复活的队员可以领奖。`memberCount` 是当前名册人数，可能多于实际领奖人数。以下只读变量可在每人自己的 NeigeItems 奖励上下文中直接使用。
+
+| 统计范围 | 可读字段 |
+| --- | --- |
+| 整局 | `tick`、`memberCount`、整数表 `numbers`、各命名字符串列表 `lists`、实体区域计数 `entityCounts` |
+| 按波次名 | 累计有效死亡 `kills`、本轮死亡 `roundKills`、轮次 `rounds`、累计清完轮数 `clears`、剩余目标 `remaining`、当前已清完的波次名集合 `cleared` |
+| 按怪物定义 ID | `mobKills` 统计本局有效死亡。`playerKills` 只统计本次领奖成员获得归属的击杀。无队员归属的死亡不会给任何成员增加个人击杀 |
+
+例如在测试服的[原版回声石室](../examples/echo/encounters/echo.yml)中，把下列条件动作追加到 `challenge.reward-actions`，保留原有动作。若两人分别击杀两只和一只守卫，只有第一人额外获得 5 点经验。改用自定义怪物时，将 `HUSK` 改为对应的 `type`。
+
+```yaml
+# 合并到已有 challenge，保留人数、时限、终点和经验配置。
+challenge:
+  # 将此列表项追加到现有通关动作中。
+  reward-actions:
+    # 按当前领奖成员判断。
+    - type: condition
+      # 守卫波有三次有效死亡，且本人击杀至少两只尸壳。
+      condition: "kills.getOrDefault('guard', 0) >= 3 && playerKills.getOrDefault('HUSK', 0) >= 2"
+      # 满足条件时追加五点经验。
+      actions: ["give-exp: 5"]
+      # 未满足条件时只提示，不补发额外经验。
+      deny: ["tell: 未达成守卫击杀目标"]
+```
+
+未记录的键用 `getOrDefault` 读取。战绩不读取外部变量或执行条件回调，不包含 `variables`、`checks`、`timers` 和 `areaCounts`。普通无 `events` 的挑战和 `policy.revive-actions` 只有原有的开本与实例参数。`nd-end: no-reward` 跳过经验和奖励动作。异步重载后新开的关卡也使用相同的战绩字段。失败或超时按局号和玩家 UUID 核对，禁止从 `RESULT` 或恢复逻辑重发。
 
 ## 状态与清理
 

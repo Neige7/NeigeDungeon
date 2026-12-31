@@ -60,7 +60,7 @@ final class EncounterCombat {
         data.put("clears", Map.copyOf(clears));
         data.put("remaining", Map.copyOf(remaining));
         data.put("mobKills", Map.copyOf(totals));
-        data.put("playerKills", player == null ? Map.of() : Map.copyOf(personal.getOrDefault(player.getUniqueId(), Map.of())));
+        data.put("playerKills", player == null ? Map.of() : playerKills(player.getUniqueId()));
         data.put("cleared", Set.copyOf(cleared));
         data.put("entityCounts", Map.copyOf(zones));
         if (current != null) {
@@ -70,6 +70,10 @@ final class EncounterCombat {
             data.put("mobId", current.mob == null ? "" : current.mob.pack.type());
             data.put("waveId", current.mob == null ? "" : current.mob.wave);
         }
+    }
+
+    @NonNull Map<String, Integer> playerKills(@NonNull UUID player) {
+        return Map.copyOf(personal.getOrDefault(player, Map.of()));
     }
 
     void spawn(@NonNull String name, boolean repeat) {
@@ -82,6 +86,7 @@ final class EncounterCombat {
         remaining.put(name, wave.size());
         for (val pack : wave.packs()) {
             totals.putIfAbsent(pack.type(), 0);
+            DungeonProviders.WaveContext context = null;
             val candidates = new ArrayList<>(pack.positions());
             if (pack.amount() < candidates.size()) Collections.shuffle(candidates);
             int needed = pack.amount();
@@ -92,8 +97,12 @@ final class EncounterCombat {
                         0.45, 0.99, 0.45, e -> e instanceof LivingEntity && !e.isDead()).isEmpty()) continue;
                 final LivingEntity entity;
                 try {
-                    entity = pack.provider() == null ? (LivingEntity) game.world.spawnEntity(at, EntityType.valueOf(pack.type()))
-                            : game.providers.get(pack.provider(), DungeonProviders.Mob.class).spawn(pack.type(), at);
+                    val provider = pack.provider() == null ? null : game.providers.get(pack.provider(), DungeonProviders.Mob.class);
+                    if (provider instanceof DungeonProviders.WaveMob custom) {
+                        if (context == null) context = game.spawning(name, rounds.get(name), pack);
+                        entity = custom.spawn(pack.type(), at, context);
+                    } else entity = provider == null ? (LivingEntity) game.world.spawnEntity(at, EntityType.valueOf(pack.type()))
+                            : provider.spawn(pack.type(), at);
                 } catch (Exception | LinkageError e) {
                     throw new IllegalStateException("waves." + name + ".type 生成失败 " + pack.type(), e);
                 }
@@ -149,14 +158,21 @@ final class EncounterCombat {
                 } finally {
                     current = null;
                 }
-                if (game.ending()) return;
             }
+            // 同一批的死亡都已经发生。终局后 fire 不再执行剧情，仍需把击杀、剩余数和清波计入结算。
+            if (game.ending()) return;
         }
         for (val mob : owned.values()) {
             if (!mob.entity.isValid() || mob.entity.getWorld() != game.world)
                 throw new IllegalStateException("波次实体异常消失 " + mob.wave + " " + mob.entity.getUniqueId());
         }
         game.plan.zones.forEach(this::zone);
+    }
+
+    /** nd-end 已锁定结局，处理当前动作又同步造成的死亡。此时不能再入队或派发剧情。 */
+    void finishDeaths() {
+        for (val death : deaths) if (death.mob != null) settle(death);
+        deaths.clear();
     }
 
     private void settle(@NonNull Death death) {

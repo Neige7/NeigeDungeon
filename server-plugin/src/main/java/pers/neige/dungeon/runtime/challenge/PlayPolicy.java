@@ -71,7 +71,7 @@ public record PlayPolicy(int capacity, int revives, long wipe, long reconnect, l
         return new PlayPolicy(section.getInt("max-instances"), revives, wipe * 20L,
                 section.getInt("reconnect-seconds") * 20L, section.getInt("cooldown-seconds") * 1000L,
                 ticket == null ? null : items.single(ticket), amount,
-                condition, actions.isEmpty() ? null : compiler.prepare(actions),
+                condition, actions.isEmpty() ? null : compiler.prepare(actions, "policy.revive-actions"),
                 ticket == null ? null : ticket.getString("name", "门票"), section.getBoolean("continue-on-leave"), mode, at,
                 blocked == null ? null : items.single(blocked),
                 Set.copyOf(section.getStringList("blocked-projectiles").stream().map(EntityType::valueOf).toList()), commands);

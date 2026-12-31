@@ -69,6 +69,8 @@ public final class EncounterPlan {
     record Delivery(@NonNull Box area, ItemRules.@NonNull Delivery item, int amount, @Nullable String source, @NonNull Script script) {}
     record Display(@NonNull String provider, @NonNull Point at, @NonNull String content, @Nullable String gui, boolean npc) {}
     public record Variable(@NonNull String provider, @NonNull String key) {}
+    public record ComponentCall(@NonNull String provider, @Nullable String type,
+                                @NonNull String argument, @NonNull String path) {}
     record Script(@NonNull Test test, @NonNull Effect effect, @Nullable Effect otherwise) {
         boolean accepts(@NonNull Encounter run, @Nullable Player actor) {
             if (test.check(run, actor)) return true;
@@ -105,9 +107,18 @@ public final class EncounterPlan {
     public final @NonNull Map<Point, Material> blocks;
     private final @NonNull Map<String, String> requirements = new LinkedHashMap<>();
     private final @NonNull Map<String, String> requirementsView = java.util.Collections.unmodifiableMap(requirements);
+    private final @NonNull List<ComponentCall> componentCalls = new ArrayList<>();
+    // 相同怪物和坐标可以用于不同波次，参数按本次编译产生的组区分。
+    private final @NonNull Map<Pack, String> mobArguments = new java.util.IdentityHashMap<>();
+
+    @NonNull String argument(@NonNull Pack pack) { return mobArguments.getOrDefault(pack, ""); }
 
     public @NonNull Map<String, String> requirements() {
         return requirementsView;
+    }
+
+    public @NonNull List<ComponentCall> componentCalls() {
+        return java.util.Collections.unmodifiableList(componentCalls);
     }
 
     public boolean usesLocalItems() {
@@ -393,7 +404,7 @@ public final class EncounterPlan {
 
     private @NonNull Pack pack(@NonNull Template map, @NonNull ConfigurationSection node, @NonNull Set<Point> used,
                                ChallengeRules.@NonNull Compiler compiler) {
-        keys(node, "type", "name", "health", "positions", "provider", "amount");
+        keys(node, "type", "name", "health", "positions", "provider", "amount", "argument");
         val model = text(node, "type");
         val source = node.contains("provider") ? provider("mob", text(node, "provider"), node.getCurrentPath() + ".provider") : null;
         if (source == null) {
@@ -410,7 +421,13 @@ public final class EncounterPlan {
         val amount = node.contains("amount") ? integer(node, "amount") : positions.size();
         require(amount > 0 && amount <= positions.size() && positions.stream().allMatch(used::add) && used.size() <= 64,
                 "全波 positions 至多 64 个不同走刻区坐标，每组 amount 为 1 至候选点数");
-        return new Pack(source, model, text(node, "name"), health, positions, amount);
+        val pack = new Pack(source, model, text(node, "name"), health, positions, amount);
+        val argument = node.contains("argument") ? text(node, "argument") : "";
+        if (source != null) {
+            componentCalls.add(new ComponentCall(source, model, argument, node.getCurrentPath() + ".argument"));
+            if (!argument.isEmpty()) mobArguments.put(pack, argument);
+        } else require(argument.isEmpty(), node.getCurrentPath() + ".argument 原版怪物不能指定 argument");
+        return pack;
     }
 
     // 两个分支都必须安全，时间线只在未来刻派发，不属于同步调用栈。
@@ -535,7 +552,9 @@ public final class EncounterPlan {
                 case "nd-revive" -> Set.of("self", "all").contains(arg);
                 case "nd-show", "nd-hide", "nd-refresh" -> displays.containsKey(arg);
                 case "nd-component" -> {
-                    provider("action", values[0], path);
+                    val location = path + "[" + lines.size() + "]";
+                    val name = provider("action", values[0], location);
+                    componentCalls.add(new ComponentCall(name, null, values.length == 1 ? "" : values[1], location));
                     yield true;
                 }
                 case "nd-close", "nd-open" -> doors.containsKey(arg);

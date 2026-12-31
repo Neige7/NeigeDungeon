@@ -2,6 +2,15 @@
 
 See the [1.0.0 release note](../../migrations/1.0.0.md) and [version index](../../../../../server-plugin/src/main/resources/migrations/index.yml). The first public release requires no manual migration. Check the [supported build](compatibility-1201.md) and dependencies first.
 
+## Waves, actions and completion progress in 1.1.0
+
+Upgrading from 1.0.3 requires [no manual migration](../../migrations/1.1.0.md). Existing mob, action and reward lambdas remain valid. Upgrade NeigeDungeon before enabling add-ons that require [`WaveMob`](authoring.md#spawn-mobs-with-wave-context) or [`Reward.WithProgress`](server-api.md#encounter-extensions-and-rewards). Omit `argument` for vanilla mobs and legacy providers.
+
+- Check the log and [dedicated reserves](scale.md) at startup. A failed encounter loses its own `reserve-for` slots for that load. Shared slots and other valid reservations remain. A missing provider alone blocks affected runs.
+- Check registrations with `/nd debug components` and run `/nd reload`. A rejected argument or changed registration detected before publication leaves the active rules in place. Check the [reported path](extensions.md#validate-each-call), fix the file and retry after registrations settle. If the editor reports only a file write, check backups and dependencies before reloading.
+- If a [reward or revival action](challenges.md#rewards) reports `只可用于局内事件`, move the flagged call to an encounter event. Add-ons using a separate entity tracker can use [four-argument registration](authoring.md#provider-registration) and check cleanup when either plugin stops.
+- Verify [completion progress](challenges.md#completion-progress) with two players, then check revival and a no-reward ending. Restore add-ons and configuration that use new arguments, APIs or progress fields together when rolling back. Audit rewards by instance ID to avoid duplicate payments.
+
 ## Shutdown cleanup in 1.0.3
 
 Upgrading from 1.0.2 requires [no manual migration](../../migrations/1.0.3.md). On shutdown, the plugin closes projections and removes guide entities. It processes the instance's pending main-thread chunk tasks before unloading the world. If the queue cannot drain, it keeps the instance directory.

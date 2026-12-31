@@ -37,6 +37,23 @@ api.create("demo").whenComplete((dungeon, error) -> {
 
 `active()` 只包含已被领取且允许进入的实例。`states()` 也列出尚在准备、待清理和预备实例。生命周期方法在主线程调用，完成通知由主线程发布。销毁结果等到 Paper 注销世界、关闭队列且目录清理完成才成功。遇到插件取消卸载、队列持续忙或清理失败时检查日志与 `/nd list`，处理后重试。关闭成功后释放业务侧对世界和实体的所有引用。
 
+## 关卡扩展与结算
+
+`api.providers()` 保留原有 `mob` 与 `action` 签名。另可通过 [`mob(owner, name, provider, dependency)`](authoring.md#注册提供者) 关联实体登记插件。选择 [`DungeonProviders.WaveMob`](authoring.md#按波次生成怪物) 获取波次和局内计数，或重写 [`Action.validate`](extensions.md#校验每处调用) 检查参数。`EncounterPlan.componentCalls()` 是只读调用列表，保留每处提供者键、怪物类型、参数和配置路径。动作的 `type()` 为 `null`，未给参数时 `argument()` 为空串。`requirements()` 仍按提供者去重。
+
+`ChallengeRules.Compiler.prepare(actions, path)` 区分 `challenge.reward-actions` 与 `policy.revive-actions`，用于[定位非法局内动作](challenges.md#动作与奖励)。默认转交旧的 `prepare(actions)`。
+
+`pers.neige.dungeon.runtime.challenge.ChallengeRules.Reward` 保留三参数 `give(player, launch, instance)`。调用四参数重载时，旧实现仍只收到前三项。实现 `Reward.WithProgress` 时改为实现四参数方法，旧调用方只给三个参数时会收到空战绩表。下面是包装已有 `ChallengeRules.Reward reward` 的示例，供实现 `ChallengeRules.Compiler.prepare` 的代码使用。
+
+```java
+ChallengeRules.Reward.WithProgress observed = (player, launch, instance, progress) -> {
+    getLogger().fine(instance + " " + player.getUniqueId() + " " + progress.get("playerKills"));
+    return reward.give(player, launch, instance, progress);
+};
+```
+
+四参数调用传入只读[通关战绩](challenges.md#通关战绩) `progress`。`RESULT` 前一次冻结全队进度，每位领奖人有自己的 `playerKills`。内置 `NeigeRewards` 将这些字段注入个人奖励上下文。异步重载时 `ReloadCompiler` 在主线程绑定奖励，结算时转交对应成员的战绩。`policy.revive-actions` 仍使用三参数调用。请返回真实完成的 Future，勿阻塞主线程，勿在 `RESULT` 监听器中再调用一次奖励。
+
 ## 加载和回收边界
 
 - 创建时后台独占新目录和区域文件。1.20.1 在后台取得会话锁和生成 uid.dat。26.3 在后台准备维度与 data 目录。主线程构造独立世界、注册并触发原生事件，每刻最多启动一次世界构造。关闭配置替换时使用原生 Paper 和 Spigot 配置初始化。

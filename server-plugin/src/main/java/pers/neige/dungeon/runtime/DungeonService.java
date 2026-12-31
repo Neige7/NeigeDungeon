@@ -212,16 +212,17 @@ public final class DungeonService implements Listener {
     private void publish(@NonNull Reload reload) throws ReflectiveOperationException {
         val catalog = reload.catalog;
         val install = reload.games.prepare(catalog);
+        val maps = reload.games.activeMaps(catalog);
         boolean reuse = configSwap != null && paperDefaults != null && java.util.Arrays.equals(paperDefaults, reload.defaults)
                 && configSwap.current();
-        val swap = !catalog.maps().values().stream().anyMatch(Template::configSwap) ? null : reuse ? configSwap : new ConfigSwap();
+        val swap = !maps.values().stream().anyMatch(Template::configSwap) ? null : reuse ? configSwap : new ConfigSwap();
         val needed = new LinkedHashMap<Slot, Integer>();
-        catalog.maps().values().forEach(t -> t.reserves().forEach((game, amount) -> needed.put(new Slot(t, game, 0), amount)));
+        maps.values().forEach(t -> t.reserves().forEach((game, amount) -> needed.put(new Slot(t, game, 0), amount)));
 
         // 校验完成后一次切换。领取过的实例从不换模板，旧补位任务释放额度时也不能再入新队列。
         configSwap = swap;
         paperDefaults = reload.defaults;
-        templates = catalog.maps();
+        templates = maps;
         chunkLimit = catalog.config().chunkLimit();
         counts.clear();
         vacancies.clear();
@@ -459,11 +460,9 @@ public final class DungeonService implements Listener {
     @EventHandler
     public void disabled(@NonNull PluginDisableEvent event) {
         if (stopping || event.getPlugin() == plugin) return;
-        providers.release(event.getPlugin());
-        if (event.getPlugin().getName().equals("NeigeMobs")) {
-            // 在 NeigeMobs 关闭登记服务前移除本局仍存活的守卫。
-            for (val game : List.copyOf(challenges.games.values())) game.removeMobs("mob:neigemobs");
-        }
+        // 在提供者或其实体登记插件关闭前回收该提供者创建的怪物。
+        for (val provider : providers.release(event.getPlugin()))
+            for (val game : List.copyOf(challenges.games.values())) game.removeMobs(provider);
     }
 
     public void recover(@NonNull Player player) {

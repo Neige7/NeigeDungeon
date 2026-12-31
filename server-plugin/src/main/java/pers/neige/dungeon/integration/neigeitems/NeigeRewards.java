@@ -2,6 +2,7 @@ package pers.neige.dungeon.integration.neigeitems;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiPredicate;
 import lombok.NonNull;
@@ -13,6 +14,7 @@ import pers.neige.dungeon.runtime.challenge.ChallengeRules;
 import pers.neige.dungeon.runtime.challenge.Launch;
 import pers.neige.dungeon.runtime.encounter.Encounter;
 import pers.neige.dungeon.runtime.encounter.EncounterPlan;
+import pers.neige.neigeitems.action.Action;
 import pers.neige.neigeitems.action.ActionContext;
 import pers.neige.neigeitems.action.ActionResult;
 import pers.neige.neigeitems.action.Condition;
@@ -26,6 +28,8 @@ import pers.neige.neigeitems.manager.BaseActionManager;
 /** 本插件共用的 NeigeItems 动作和条件编译器。 */
 public final class NeigeRewards extends BaseActionManager implements ChallengeRules.Compiler, Messages.Compiler {
     final @NonNull String library;
+    private record Source(@NonNull List<?> definitions, @NonNull String path) {}
+    private final @NonNull ThreadLocal<Source> preparing = new ThreadLocal<>();
 
     public NeigeRewards(@NonNull Plugin plugin) {
         super(plugin);
@@ -137,10 +141,57 @@ public final class NeigeRewards extends BaseActionManager implements ChallengeRu
         return context;
     }
 
+    // NeigeItems 递归编译每个可执行分支。只检查已识别的动作，不扫描消息、脚本或条件文本。
+    @Override public @NonNull Action compile(@Nullable Object raw) {
+        val action = super.compile(raw);
+        if (action instanceof StringAction text) {
+            val key = text.getKey();
+            val op = key.substring(key.indexOf('.') + 1);
+            if (EncounterPlan.OPERATIONS.contains(op) && getAction(key) == getAction(op)) {
+                val source = preparing.get();
+                if (source != null) {
+                    val path = locate(source.definitions(), raw, source.path());
+                    throw new IllegalArgumentException((path == null ? source.path() : path) + " " + key + " 只可用于局内事件");
+                }
+            }
+        }
+        return action;
+    }
+
+    // 仅在拒绝时按原对象定位，避免相同文本或被权重筛掉的条目导致下标错误。
+    private static @Nullable String locate(@Nullable Object node, @Nullable Object raw, @NonNull String path) {
+        if (node == raw) return path;
+        if (node instanceof List<?> list) {
+            for (int i = 0; i < list.size(); i++) {
+                val found = locate(list.get(i), raw, path + "[" + i + "]");
+                if (found != null) return found;
+            }
+        } else if (node instanceof Map<?, ?> map) {
+            for (val entry : map.entrySet()) {
+                val found = locate(entry.getValue(), raw, path + "." + entry.getKey());
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
     @Override public ChallengeRules.@NonNull Reward prepare(@NonNull List<?> definitions) {
-        val action = compile(definitions);
-        return (player, launch, instance) -> {
+        return prepare(definitions, "challenge.reward-actions");
+    }
+
+    @Override public ChallengeRules.@NonNull Reward prepare(@NonNull List<?> definitions, @NonNull String path) {
+        val previous = preparing.get();
+        preparing.set(new Source(definitions, path));
+        final Action action;
+        try {
+            action = compile(definitions);
+        } finally {
+            if (previous == null) preparing.remove();
+            else preparing.set(previous);
+        }
+        return (ChallengeRules.Reward.WithProgress) (player, launch, instance, progress) -> {
             val params = launch.bindings();
+            params.putAll(progress);
             params.put("dungeonId", instance.toString());
             val context = new ActionContext(player, new HashMap<>(), params);
             context.setSync(true);

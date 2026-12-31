@@ -1,6 +1,7 @@
 package pers.neige.dungeon.runtime.challenge;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -24,13 +25,29 @@ public record ChallengeRules(@NonNull String map, int min, int max, long ticks, 
     public interface Compiler {
         default void onMain(@NonNull Runnable validation) { validation.run(); }
         @NonNull Reward prepare(@NonNull List<?> actions);
+        default @NonNull Reward prepare(@NonNull List<?> actions, @NonNull String path) { return prepare(actions); }
         @NonNull BiPredicate<Player, Launch> admission(@NonNull String source);
         EncounterPlan.@NonNull Test condition(@NonNull String source);
         EncounterPlan.@NonNull Effect actions(@NonNull List<String> definitions);
     }
 
-    public interface Reward {
+    @FunctionalInterface public interface Reward {
         @NonNull CompletableFuture<Void> give(@NonNull Player player, @NonNull Launch launch, @NonNull UUID instance);
+
+        default @NonNull CompletableFuture<Void> give(@NonNull Player player, @NonNull Launch launch, @NonNull UUID instance,
+                                                        @NonNull Map<String, Object> progress) {
+            return give(player, launch, instance);
+        }
+
+        /** 保留原三参数奖励和调用方，支持战绩的动作只需实现四参数方法。 */
+        @FunctionalInterface interface WithProgress extends Reward {
+            @Override default @NonNull CompletableFuture<Void> give(@NonNull Player player, @NonNull Launch launch, @NonNull UUID instance) {
+                return give(player, launch, instance, Map.of());
+            }
+
+            @Override @NonNull CompletableFuture<Void> give(@NonNull Player player, @NonNull Launch launch, @NonNull UUID instance,
+                                                             @NonNull Map<String, Object> progress);
+        }
     }
 
     public static @NonNull ChallengeRules read(@NonNull Template template, @NonNull ConfigurationSection root,
@@ -40,6 +57,7 @@ public record ChallengeRules(@NonNull String map, int min, int max, long ticks, 
         try {
             policy = root.contains("policy") ? PlayPolicy.read(EncounterPlan.section(root, "policy"), compiler, items) : PlayPolicy.DEFAULT;
         } catch (IllegalArgumentException e) {
+            if (e.getMessage() != null && e.getMessage().startsWith("policy.")) throw e;
             throw new IllegalArgumentException("policy " + e.getMessage(), e);
         }
         if (encounter != null && encounter.usesLocalItems() && policy.mode() == null)
@@ -67,7 +85,7 @@ public record ChallengeRules(@NonNull String map, int min, int max, long ticks, 
         }
         val list = section.getList("reward-actions", List.of());
         return new ChallengeRules(template.id(), min, max, seconds * 20L, x, y, z, xp,
-                list.isEmpty() ? null : compiler.prepare(list), encounter, policy);
+                list.isEmpty() ? null : compiler.prepare(list, "challenge.reward-actions"), encounter, policy);
     }
 
     public boolean reached(@NonNull Location location) {

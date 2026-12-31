@@ -32,6 +32,23 @@ Creation, delivery, entry, exit and closure use the main thread for publication.
 - `pool(mapId)` returns a `DungeonService.PoolStatus`. `loadedChunks(world)` lists loaded coordinates inside map bounds. See [pool counters](scale.md), [events and provider contracts](authoring.md).
 - `edit(playerId)` reports the editor snapshot. `importReport(playerId)` exposes the most recent inventory or preview for that editor's connection.
 
+## Encounter extensions and rewards
+
+`api.providers()` retains the existing `mob` and `action` signatures. Use [`mob(owner, name, provider, dependency)`](authoring.md#provider-registration) to identify a separate entity tracking plugin. Implement [`DungeonProviders.WaveMob`](authoring.md#spawn-mobs-with-wave-context) to receive wave and counter data or override [`Action.validate`](extensions.md#validate-each-call) to check arguments. `EncounterPlan.componentCalls()` lists each call's provider key, mob type, argument and configuration path in a read-only list. Actions have a null `type()`. An omitted argument becomes an empty string. `requirements()` still deduplicates provider keys.
+
+`ChallengeRules.Compiler.prepare(actions, path)` distinguishes `challenge.reward-actions` from `policy.revive-actions` for [action diagnostics](challenges.md#rewards). The default implementation delegates to the existing `prepare(actions)`.
+
+`pers.neige.dungeon.runtime.challenge.ChallengeRules.Reward` retains `give(player, launch, instance)`. Calls to its four-argument overload forward the first three arguments to legacy implementations. Implement `Reward.WithProgress` for the four-argument callback. A three-argument caller passes it an empty progress map. Code implementing `ChallengeRules.Compiler.prepare` can wrap an existing `ChallengeRules.Reward reward` as follows.
+
+```java
+ChallengeRules.Reward.WithProgress observed = (player, launch, instance, progress) -> {
+    getLogger().fine(instance + " " + player.getUniqueId() + " " + progress.get("playerKills"));
+    return reward.give(player, launch, instance, progress);
+};
+```
+
+The fourth argument holds [read-only completion progress](challenges.md#completion-progress). The party shares one snapshot taken before `RESULT`, with a separate `playerKills` map for each recipient. The built-in `NeigeRewards` adds these fields to the recipient's action context. On asynchronous reload, `ReloadCompiler` binds the reward on the main thread and forwards each member's progress at payout. `policy.revive-actions` still uses the three-argument call. Return the actual completion future, keep the main thread free and never run the reward again from a `RESULT` listener.
+
 ## Lifecycle boundaries
 
 A worker prepares a new directory and region files. The legacy build prepares the session lock and world ID. The modern build prepares dimension data. The main thread constructs and registers worlds and fires Paper events. Terrain state is isolated. Paper 1.20.1 copies in-memory NBT and recreates mutable palettes, storage, lighting and heightmaps. Paper 26.3 hands independent streams to Moonrise.

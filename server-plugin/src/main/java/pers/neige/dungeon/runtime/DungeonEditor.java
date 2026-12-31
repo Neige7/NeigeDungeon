@@ -297,7 +297,9 @@ public final class DungeonEditor implements Listener {
                     s.write = null;
                     val result = task.join();
                     s.backup = result.backup();
-                    if (s.generation == service.challenges.generation) {
+                    // 文件已原子写入。再次检查同一批注册和参数，失败时不替换运行中的规则。
+                    val problem = s.generation == service.challenges.generation ? s.recheck() : "模板已改变";
+                    if (problem == null) {
                         if (result.map() != null) {
                             service.addMap(result.map());
                             s.map = result.map();
@@ -306,19 +308,18 @@ public final class DungeonEditor implements Listener {
                         }
                         s.draft = s.next;
                         service.challenges.install(s.name, s.pending, s.draft);
-                    }
-                    else {
+                        s.error = null;
+                        plugin.getLogger().info("发布 encounters/" + s.name + ".yml 编辑者 " + entry.getKey() + " 备份 " + s.backup);
+                    } else {
                         s.closing = true;
-                        plugin.getLogger().warning("发布期间依赖变更，文件已写入，恢复依赖后请重载 " + s.name);
+                        s.failed(p, new IllegalStateException(problem + "，文件已写入，恢复依赖后请重载"));
                     }
                     s.base = s.draft.text();
                     s.output = null;
                     s.script = s.layout = false;
                     s.history.clear();
-                    s.error = null;
-                    plugin.getLogger().info("发布 encounters/" + s.name + ".yml 编辑者 " + entry.getKey() + " 备份 " + s.backup);
                     if (p != null) {
-                        messages.send(p, s.generation == service.challenges.generation ? "edit-published" : "edit-written");
+                        messages.send(p, problem == null ? "edit-published" : "edit-written");
                         if (s.backup == null) messages.send(p, "edit-new", s.name);
                         else messages.send(p, "edit-backup", s.backup);
                     }
@@ -370,6 +371,7 @@ public final class DungeonEditor implements Listener {
         @Nullable String error;
         @Nullable UUID backup;
         @Nullable ChallengeRules pending;
+        DungeonProviders.@Nullable Binding pendingProviders;
         @Nullable CompletableFuture<TerrainFiles.Result> write;
         @Nullable CompletableFuture<Consumer<Player>> read;
         boolean entering, closing, fresh, script, layout;
@@ -431,9 +433,14 @@ public final class DungeonEditor implements Listener {
             draft = source;
         }
 
-        void validate(@NonNull ChallengeRules rule) {
+        @Nullable String recheck() {
+            pendingProviders.recheck();
+            return Challenges.missing(pending, pendingProviders);
+        }
+
+        void validate(@NonNull ChallengeRules rule, DungeonProviders.@NonNull Binding providers) {
             require(fresh || service.map(map.id()) == map, "模板已过期");
-            val problem = Challenges.missing(rule, service.providers().new Binding());
+            val problem = Challenges.missing(rule, providers);
             if (problem != null) throw new IllegalArgumentException(problem);
             val world = dungeon.world();
             preview(rule);
@@ -512,7 +519,7 @@ public final class DungeonEditor implements Listener {
                 if (!capture.isEmpty()) return;
             }
             capture = null;
-            val unavailable = Challenges.missing(pending, service.providers().new Binding());
+            val unavailable = recheck();
             if (unavailable != null) throw new IllegalArgumentException(unavailable);
             val target = output == null ? map : map.edition(output, map.terrain());
             val previous = fresh ? null : base;
@@ -543,7 +550,8 @@ public final class DungeonEditor implements Listener {
                 }
                 case "check", "publish" -> {
                     val rule = compile(draft);
-                    validate(rule);
+                    val providers = service.providers().new Binding();
+                    validate(rule, providers);
                     if (op.equals("check")) {
                         messages.send(p, "edit-checked");
                         return;
@@ -555,6 +563,7 @@ public final class DungeonEditor implements Listener {
                     val previous = base;
                     val text = draft.text();
                     pending = rule;
+                    pendingProviders = providers;
                     next = draft;
                     if (bake) {
                         require(!fresh && !map.terrain().empty() && (rule.encounter() == null || !rule.encounter().parameters.containsKey("map")),
