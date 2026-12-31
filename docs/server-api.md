@@ -37,6 +37,18 @@ api.create("demo").whenComplete((dungeon, error) -> {
 
 `active()` 只包含已被领取且允许进入的实例。`states()` 也列出尚在准备、待清理和预备实例。生命周期方法在主线程调用，完成通知由主线程发布。销毁结果等到 Paper 注销世界、关闭队列且目录清理完成才成功。遇到插件取消卸载、队列持续忙或清理失败时检查日志与 `/nd list`，处理后重试。关闭成功后释放业务侧对世界和实体的所有引用。
 
+## 局内整数快照
+
+1.2.0 起，在 Paper 主线程用 `DungeonService.numbers(UUID player)` 按成员 UUID 读取当前实例的 `numbers`。返回的 `Map<String, Integer>` 是调用时的只读副本。玩家断线但席位仍有效时也可查询。未进场、没有剧情关卡或本局已结束时返回空表。
+
+```java
+var numbers = api.numbers(playerId);
+Integer floor = numbers.get("floor");
+if (floor != null) getLogger().info("当前楼层 " + floor);
+```
+
+上例保留楼层值 0。缺失或被 `nd-unset` 移除的键返回 `null`。计数变化后重新查询，旧快照不会更新。
+
 ## 关卡扩展与结算
 
 `api.providers()` 保留原有 `mob` 与 `action` 签名。另可通过 [`mob(owner, name, provider, dependency)`](authoring.md#注册提供者) 关联实体登记插件。选择 [`DungeonProviders.WaveMob`](authoring.md#按波次生成怪物) 获取波次和局内计数，或重写 [`Action.validate`](extensions.md#校验每处调用) 检查参数。`EncounterPlan.componentCalls()` 是只读调用列表，保留每处提供者键、怪物类型、参数和配置路径。动作的 `type()` 为 `null`，未给参数时 `argument()` 为空串。`requirements()` 仍按提供者去重。

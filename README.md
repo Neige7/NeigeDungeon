@@ -1,4 +1,4 @@
-# NeigeDungeon 1.1.0
+# NeigeDungeon 1.2.0
 
 **简体中文** · [English](README.en.md)
 
@@ -10,14 +10,16 @@
 
 ## 从第一局开始
 
+1.2.0 可通过 [`trigger: rejoin`](docs/operations.md#重连后执行个人动作) 在原局恢复推进时给返回的成员执行动作。附属用 [`DungeonService.numbers`](docs/server-api.md#局内整数快照) 读取楼层等计数。已有玩法[无需手动迁移](server-plugin/src/main/resources/migrations/1.2.0.md)。
+
 1.1.0 为[波次怪物](docs/authoring.md)提供局号、轮次、整数快照和可选参数。[关卡动作](docs/extensions.md)可以逐处校验静态参数，[通关奖励](docs/challenges.md)可以读取本局和个人战绩。旧关卡和已有附属[无需手动迁移](server-plugin/src/main/resources/migrations/1.1.0.md)。
 
 1.0.3 修复停用时的引导显示清理问题，在卸载世界前处理本副本的主线程区块任务。若队列无法排空，插件会保留实例目录。[无需手动迁移](server-plugin/src/main/resources/migrations/1.0.3.md)。关卡脚本继续使用 NeigeItems 1.22.3 完整插件提供的 Nashorn 15.11.10。
 
 | Minecraft | 限定后端 | Java | 发行文件 |
 | --- | --- | --- | --- |
-| 1.20.1 | Paper #117 | 17 | `NeigeDungeon-MC1.20.1-ServerPlugin-Paper-v1.1.0.jar` |
-| 26.3 | Paper #277（1f0289c） | 25 | `NeigeDungeon-MC26.3-ServerPlugin-Paper-v1.1.0.jar` |
+| 1.20.1 | Paper #117 | 17 | `NeigeDungeon-MC1.20.1-ServerPlugin-Paper-v1.2.0.jar` |
+| 26.3 | Paper #277（1f0289c） | 25 | `NeigeDungeon-MC26.3-ServerPlugin-Paper-v1.2.0.jar` |
 
 1. 先配置 [MySQLSaferModified](https://github.com/Neige7/NeigeEngine/releases) 的数据库，安装 [NeigeItems 完整插件](https://github.com/Neige7/NeigeItems-Kotlin/releases)和同版 [NeigeEngine 服务端插件](https://github.com/Neige7/NeigeEngine/releases)。后两者都是必装前置。
 2. 将上表对应的一个 JAR 放入后端 `plugins/`。启动并等待模板预热完成。插件依赖特定 Paper 构建，不支持 Folia。
@@ -72,7 +74,7 @@
 
 使用 JDK 25 和 Python 3，执行 `python3 .github/scripts/prepare-platforms.py`，再用项目 Wrapper 执行 `bash gradlew buildBoth`。Windows 使用 `python` 和 `gradlew.bat buildBoth`。详见[源码与构建](docs/source-guide.md)。
 
-- [Release](.github/workflows/release.yml) 在推送到 `main` 时编译、测试并发布两份插件和两份地图包。只改两份 README、`docs/` 或 `.agents/skills/` 时跳过发版。首次使用版本号标签，同版本其他提交使用 `1.1.0-build.<短提交号>` 预发布，已发布的同一提交不会覆盖原附件。
+- [Release](.github/workflows/release.yml) 在推送到 `main` 时编译、测试并发布两份插件和两份地图包。只改两份 README、`docs/` 或 `.agents/skills/` 时跳过发版。首次使用版本号标签，同版本其他提交使用 `1.2.0-build.<短提交号>` 预发布，已发布的同一提交不会覆盖原附件。
 - [Pages](.github/workflows/pages.yml) 独立检查 Skill 和双语文档，构建后更新 `gh-pages`。首次使用请在 [Pages 设置](docs/README.md#github-pages)选择分支根目录。两个工作流均支持从 `main` 手动触发。
 
 ## 许可

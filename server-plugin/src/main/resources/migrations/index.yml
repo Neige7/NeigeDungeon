@@ -38,3 +38,11 @@ encounter-providers:
   summary: "无需手动迁移。波次参数需用 WaveMob，奖励和复活动作会拒绝局内指令。首载隔离失败关卡，发布和结算前复核提供者。怪物回收与通关战绩详见 1.1.0.md。"
   # 不自动改动已安装的关卡与附属。
   critical: false
+# 重连成员事件与局内整数快照。
+rejoin-and-counters:
+  # 本条说明对应的插件版本。
+  version: "1.2.0"
+  # 说明启用时机与附属查询入口。
+  summary: "无需手动迁移。成功重连原局后可用 rejoin 触发个人动作，每次触发请设 once: false。附属可用 DungeonService.numbers 读取局内整数，详见 1.2.0.md。"
+  # 已有关卡需显式声明才会运行重连动作。
+  critical: false

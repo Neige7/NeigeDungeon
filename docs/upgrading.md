@@ -2,6 +2,10 @@
 
 [1.0.0 首次发行说明](../server-plugin/src/main/resources/migrations/1.0.0.md)和[版本索引](../server-plugin/src/main/resources/migrations/index.yml)随插件提供。首次安装无需手动迁移。先核对[对应构建](compatibility-1201.md)和所有前置。
 
+## 1.2.0 的重连动作和计数
+
+从 1.1.0 升级[无需手动迁移](../server-plugin/src/main/resources/migrations/1.2.0.md)。按需启用[重连动作](operations.md#重连后执行个人动作)。用两名玩家分别检查首次入场、重复重连和倒地旁观。附属可在留位时读取[局内整数快照](server-api.md#局内整数快照)。回退时一并还原使用 `rejoin` 的玩法和调用新接口的附属。
+
 ## 1.1.0 的波次、动作与战绩
 
 从 1.0.3 升级[无需手动迁移](../server-plugin/src/main/resources/migrations/1.1.0.md)。旧怪物、动作和奖励 lambda 可继续使用。先升级 NeigeDungeon，再启用依赖 [`WaveMob`](authoring.md#按波次生成怪物) 或 [`Reward.WithProgress`](server-api.md#关卡扩展与结算) 的附属。原版怪物和旧提供者省略 `argument`。

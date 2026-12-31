@@ -1,4 +1,4 @@
-# NeigeDungeon 1.1.0 manual
+# NeigeDungeon 1.2.0 manual
 
 [简体中文](README.md) · **English** · [Online manual](https://neige7.github.io/NeigeDungeon/en/) · [Project home](../README.en.md) · [Sponsors](../README.en.md#sponsors)
 
@@ -12,7 +12,7 @@ Try `/nd s demo` to verify entry and return, then play `/nd s zenith`. For custo
 | Editor and API | [Import and editing](i18n/en/docusaurus-plugin-content-docs/current/studio.md) · [Providers and events](i18n/en/docusaurus-plugin-content-docs/current/authoring.md) · [Server API](i18n/en/docusaurus-plugin-content-docs/current/server-api.md) |
 | Maintenance | [Upgrading](i18n/en/docusaurus-plugin-content-docs/current/upgrading.md) · [Troubleshooting](i18n/en/docusaurus-plugin-content-docs/current/troubleshooting.md) · [Source and build](i18n/en/docusaurus-plugin-content-docs/current/source-guide.md) |
 
-[1.1.0 upgrade notes](i18n/en/migrations/1.1.0.md) · [Project Skill](../.agents/skills/neige-dungeon/SKILL.md)
+[1.2.0 upgrade notes](i18n/en/migrations/1.2.0.md) · [Project Skill](../.agents/skills/neige-dungeon/SKILL.md)
 
 ## Local preview
 

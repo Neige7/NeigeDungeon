@@ -16,6 +16,8 @@ Sample eligible members by feet position. `reach altar` crosses upward through `
 
 `command seal` accepts an exact `/nd trigger seal` once per member per tick. `player-death` refers to the deceased when the story can still advance. Enable a rescue window for death mechanics.
 
+[`rejoin`](operations.md#actions-on-rejoin) runs for the eligible member returning to a reserved seat, before wave clears and commands. Initial entry never fires it. Use `once: false` for repeated returns.
+
 `entity-zones` count live registered mobs by `region` and optional `wave` and `type`. On reaching `minimum`, the condition is checked. After firing, the count must fall below the threshold to rearm. `remove` clears only matched entities. `entityCounts` reflects the sample before removal. Unregistered summons and matching names do not count.
 
 ## Devices and deliveries

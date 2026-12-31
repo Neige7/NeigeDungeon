@@ -357,7 +357,7 @@ public final class EncounterPlan {
             keys(event, "trigger", "once", "threshold", "condition", "actions", "else-actions");
             val on = text(event, "trigger");
             val parts = on.split(" ", 2);
-            require(on.equals("start") || on.equals("player-death") || parts.length == 2 && switch (parts[0]) {
+            require(on.equals("start") || on.equals("player-death") || on.equals("rejoin") || parts.length == 2 && switch (parts[0]) {
                 case "gather", "enter", "exit", "walk", "reach", "below", "stay" -> regions.containsKey(parts[1]);
                 case "kill", "clear", "slay", "death", "drained" -> waves.containsKey(parts[1]);
                 case "command" -> id(parts[1]);

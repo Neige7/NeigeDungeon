@@ -93,6 +93,29 @@ policy:
 
 重载成功时取消未派发队列，已领取实例使用原规则。死亡窗口、重连宽限和副本限时使用每秒 20 个服务端刻，卡顿时现实时间会更长。断线等待期间暂停关卡脚本和终点检查，世界本身仍走刻，挑战限时和团灭倒计时照常推进。不能把断线当暂停世界的手段。
 
+## 重连后执行个人动作
+
+设置正数 `policy.reconnect-seconds` 后，未倒地的成员在留位期内成功返回原实例才排入 `rejoin`，首次入场不会触发。Java 的 `DungeonEvent.REJOINED` 通知席位恢复。关卡动作等本局下一次允许推进时再执行，先于清波和口令。此时只处理仍在线、存活、在本局且非旁观的返回者。同一成员的多次待处理重连合并为一次，退场或结算时清除。
+
+下面的片段合并到 `plugins/NeigeDungeon/encounters/<玩法>.yml` 的现有 `events` 中。玩法须已声明 `numbers.floor` 和 `numbers.phase`，用阶段 1 表示正在战斗。先在 NeigeAttribute 的 `neige-dungeon/` 定义并加载 `fatigue` 属性包，用 `/nd debug components` 确认 `na-choose` 已注册。
+
+```yaml
+# 关卡事件，保留已有事件。
+events:
+  # 只向返回的成员补发本层疲劳。
+  restore-fatigue:
+    # 成功回到原实例后排队。
+    trigger: rejoin
+    # 允许同局多人和同一成员重复重连。
+    once: false
+    # 偶数层且仍在战斗。
+    condition: "numbers.get('phase') == 1 && numbers.get('floor') % 2 == 0"
+    # 使用独立的本层规则组，不代替玩家选择。
+    actions: ["nd-component: na-choose floor rule fatigue"]
+```
+
+`once` 默认是 `true`，同一事件在整局首次匹配成功后即消耗。上例只补发疲劳，个人自选项不会自动恢复。执行 `/nd reload` 后新开一局，对照偶数层战斗和选择阶段的重连结果。
+
 ## 扣票、补偿与重启
 
 - 等全队校验通过、地图交付后才逐人扣票，并在第一人传送前为所有付款人登记原世界 UUID、位置、朝向、原模式和待退物品。失败时已进入的队员撤离，未进入的也会清算。背包满时只保留尚未放入的数量。腾出空间后执行 `/nd recover`，或下次登录重试。

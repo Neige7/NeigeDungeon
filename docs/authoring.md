@@ -170,6 +170,8 @@ argument: glow
 
 使用 `service.variable(playerId, key)` 或 `%neigedungeon_<key>%`。未知键及无对应会话时 Java 返回 null。异步 PAPI 请求返回空文本。名称只在前缀处分隔一次，支持含下划线的键。
 
+附属需要多个整数时，可在 Paper 主线程按成员 UUID 读取[局内整数快照](server-api.md#局内整数快照)。留位期间也可查询。重连时需要运行关卡动作请使用 [`trigger: rejoin`](operations.md#重连后执行个人动作)。
+
 |键|含义|
 |---|---|
 |`team_id`、`team_size`、`leader`、`leader_name`、`is_leader`|队伍 UUID、人数、队长 UUID、在线队长名、本人是否队长。单人无队时队伍 ID 为空，按本人一人计算。|

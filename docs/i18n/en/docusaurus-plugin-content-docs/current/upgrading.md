@@ -2,6 +2,10 @@
 
 See the [1.0.0 release note](../../migrations/1.0.0.md) and [version index](../../../../../server-plugin/src/main/resources/migrations/index.yml). The first public release requires no manual migration. Check the [supported build](compatibility-1201.md) and dependencies first.
 
+## Rejoin actions and counters in 1.2.0
+
+Upgrading from 1.1.0 requires [no manual migration](../../migrations/1.2.0.md). Enable [rejoin actions](operations.md#actions-on-rejoin) only where needed. Check initial entry, repeated returns and downed spectators with two players. Add-ons can read [counter snapshots](server-api.md#counter-snapshots) during the grace period. Restore encounters using `rejoin` and add-ons using the new API together when rolling back.
+
 ## Waves, actions and completion progress in 1.1.0
 
 Upgrading from 1.0.3 requires [no manual migration](../../migrations/1.1.0.md). Existing mob, action and reward lambdas remain valid. Upgrade NeigeDungeon before enabling add-ons that require [`WaveMob`](authoring.md#spawn-mobs-with-wave-context) or [`Reward.WithProgress`](server-api.md#encounter-extensions-and-rewards). Omit `argument` for vanilla mobs and legacy providers.

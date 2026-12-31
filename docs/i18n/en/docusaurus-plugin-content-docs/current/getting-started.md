@@ -1,6 +1,6 @@
 # Installation and your first run
 
-Start on a test server. NeigeDungeon 1.1.0 creates private worlds on one [supported Paper build](compatibility-1201.md).
+Start on a test server. NeigeDungeon 1.2.0 creates private worlds on one [supported Paper build](compatibility-1201.md).
 
 ## Install in order
 

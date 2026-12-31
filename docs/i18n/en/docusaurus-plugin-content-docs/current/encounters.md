@@ -35,7 +35,7 @@ Copy the encounter as `hard.yml` and adjust health or `policy.ticket.amount` for
 
 Use `trigger`. The opening `start` runs as the leader. `enter hall` and `exit hall` run as that player. `gather hall` fires when everyone first comes together. `kill guard` counts registered deaths. `clear guard` fires on the last valid death. Set `once: false` for repeated handling.
 
-Timeout takes priority. After membership sampling, the next challenge update handles deaths and clears, entity zones, player regions, block events and clicks, commands, deliveries, timelines and the exit. Use read-only `numbers`, `lists`, `kills` and `cleared` with `player`, `dungeonId`, `templateId` and `tick` in NeigeItems conditions. For example, `kills.get('guard') == 3`. Give script access only to trusted operators.
+Timeout takes priority. After membership sampling, the next challenge update handles [`rejoin` for returning members](operations.md#actions-on-rejoin), deaths and clears, entity zones, player regions, block events and clicks, commands, deliveries, timelines and the exit. Use read-only `numbers`, `lists`, `kills` and `cleared` with `player`, `dungeonId`, `templateId` and `tick` in NeigeItems conditions. For example, `kills.get('guard') == 3`. Give script access only to trusted operators.
 
 Use quoted immediate actions such as `"nd-open: bridge"`. Delay through timelines. Use `tell` for the executor, `nd-broadcast` for the party, `nd-wave` for the first wave, `nd-close` and `nd-open` for gates and `nd-arm` for devices. Use `nd-set: charges 2`, `nd-add: charges -1` or `nd-unset: charges` for integers. `nd-push: keys echo`, `nd-remove: keys echo` and `nd-clear: keys` append, remove the first matching value or empty a list.
 

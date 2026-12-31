@@ -19,7 +19,7 @@ bash gradlew buildBoth
 | `server-plugin/src/modern/` | Paper 26.3 适配，目标 Java 25 |
 | `examples/` | 玩法、联动配置和分版本地形 |
 
-`build1201` 构建 1.20.1，`buildAll` 构建 26.3，`buildBoth` 包含两者。模块产物分别为 `server-1201/build/libs/NeigeDungeon-paper-1.20.1-1.1.0.jar` 和 `server-plugin/build/libs/NeigeDungeon-paper-26.3-1.1.0.jar`。两个 JAR 内含 Colonel Common 和 multiple-string-searcher。使用 [package.sh](../.github/scripts/package.sh) 生成发行文件，命名见[安装包对照](compatibility-1201.md)。
+`build1201` 构建 1.20.1，`buildAll` 构建 26.3，`buildBoth` 包含两者。模块产物分别为 `server-1201/build/libs/NeigeDungeon-paper-1.20.1-1.2.0.jar` 和 `server-plugin/build/libs/NeigeDungeon-paper-26.3-1.2.0.jar`。两个 JAR 内含 Colonel Common 和 multiple-string-searcher。使用 [package.sh](../.github/scripts/package.sh) 生成发行文件，命名见[安装包对照](compatibility-1201.md)。
 
 ## 文档站
 

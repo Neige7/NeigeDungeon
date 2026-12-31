@@ -483,6 +483,12 @@ public final class Challenges {
         } else messages.send(sender, "player-missing");
     }
 
+    @NonNull Map<String, Integer> numbers(@NonNull UUID player) {
+        val run = players.get(player);
+        return run == null || run.game == null || run.result != null || run.game.ending()
+                ? Map.of() : run.game.numbers();
+    }
+
     @Nullable String variable(@NonNull UUID player, @NonNull String key) {
         val run = players.get(player);
         val state = status(player);
@@ -712,6 +718,7 @@ public final class Challenges {
                 return;
             }
             run.offline.remove(id);
+            if (run.game != null && !run.down.contains(id)) run.game.rejoined(id);
             run.tell("rejoined", player.getName());
             run.event(DungeonEvent.Kind.REJOINED, id);
         } finally {

@@ -55,3 +55,26 @@ Tickets are taken after delivery and group validation. Before the first teleport
 Death retains inventory and XP. Respawning into spectator mode does not spend a revive. The charge occurs after a safe teleport and mode restoration. Downed players cannot progress regions, devices or exits and receive no completion reward. Reconnecting members must match the original UUID and a valid seat. Disconnected seats pause encounter logic while the world, challenge limit and wipe timer continue.
 
 On restart, expired seats or closed runs use pending return data. The primary spawn is the fallback. A blocked return leaves the record for a later attempt. Data is stored with the player in Paper's persistent data container. A crash can lose changes since the last player save. Combat does not resume after restart. Audit uncertain rewards by player and instance ID before taking action.
+
+## Actions on rejoin
+
+Set a positive `policy.reconnect-seconds`. A member who returns to the same instance during the grace period while still up queues `rejoin`. Initial entry never queues it. Java's `DungeonEvent.REJOINED` reports a successful return. The story handles pending returns when it can next advance, before wave clears and commands. Only returning members who are still online, alive, in the instance and outside spectator mode receive the action. Pending returns for the same member coalesce. Leaving or settlement clears them.
+
+Merge this fragment into the existing `events` in `plugins/NeigeDungeon/encounters/<id>.yml`. The encounter must declare `numbers.floor` and `numbers.phase` and use phase 1 for combat. Define and load the `fatigue` source in NeigeAttribute's `neige-dungeon/` directory first. Check that `/nd debug components` lists `na-choose`.
+
+```yaml
+# 关卡事件，保留已有事件。
+events:
+  # 只向返回的成员补发本层疲劳。
+  restore-fatigue:
+    # 成功回到原实例后排队。
+    trigger: rejoin
+    # 允许同局多人和同一成员重复重连。
+    once: false
+    # 偶数层且仍在战斗。
+    condition: "numbers.get('phase') == 1 && numbers.get('floor') % 2 == 0"
+    # 使用独立的本层规则组，不代替玩家选择。
+    actions: ["nd-component: na-choose floor rule fatigue"]
+```
+
+By default, `once: true` consumes the event on the first successful match across the whole run. This example reapplies fatigue during combat on even floors. Personal choices are not restored automatically. Run `/nd reload`, start a new instance and compare returns during combat and during selection.

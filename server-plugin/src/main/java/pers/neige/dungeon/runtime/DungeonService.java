@@ -111,6 +111,12 @@ public final class DungeonService implements Listener {
         return challenges.variable(player, key);
     }
 
+    /** 当前关卡的只读计数快照。允许留位期间查询，未入场、无关卡或已结束时返回空表。 */
+    public @NonNull Map<String, Integer> numbers(@NonNull UUID player) {
+        check();
+        return challenges.numbers(player);
+    }
+
     public @Nullable EditStatus edit(@NonNull UUID player) {
         check();
         return editor.status(player);

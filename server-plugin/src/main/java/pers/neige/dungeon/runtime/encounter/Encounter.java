@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -51,6 +52,8 @@ public final class Encounter {
     private final @NonNull Map<UUID, DungeonGuide> targets = new HashMap<>();
     private boolean reading;
     private final @NonNull Map<String, Integer> numbers;
+    private @Nullable Map<String, Integer> frozenNumbers;
+    private final @NonNull Set<UUID> rejoins = new LinkedHashSet<>();
     private final @NonNull Map<String, List<String>> lists = new HashMap<>();
     private final @NonNull Map<String, Set<UUID>> inside = new LinkedHashMap<>();
     private final @NonNull Map<String, Integer> counts = new HashMap<>();
@@ -127,9 +130,15 @@ public final class Encounter {
         return Map.copyOf(result);
     }
 
+    /** 两次计数变更之间，脚本、波次和附属可共享同一份不可变快照。 */
+    public @NonNull Map<String, Integer> numbers() {
+        if (frozenNumbers == null) frozenNumbers = Map.copyOf(numbers);
+        return frozenNumbers;
+    }
+
     private void bindProgress(@NonNull Map<String, Object> data, @Nullable Player player) {
         data.put("tick", tick);
-        data.put("numbers", Map.copyOf(numbers));
+        data.put("numbers", numbers());
         val copy = new HashMap<String, List<String>>();
         lists.forEach((key, values) -> copy.put(key, List.copyOf(values)));
         data.put("lists", Map.copyOf(copy));
@@ -168,10 +177,15 @@ public final class Encounter {
     }
 
     DungeonProviders.@NonNull WaveContext spawning(@NonNull String wave, int round, EncounterPlan.@NonNull Pack pack) {
-        return new DungeonProviders.WaveContext(status.get(), wave, round, numbers, plan.argument(pack));
+        return new DungeonProviders.WaveContext(status.get(), wave, round, numbers(), plan.argument(pack));
+    }
+
+    public void rejoined(@NonNull UUID id) {
+        if (!ending() && plan.events.containsKey("rejoin")) rejoins.add(id);
     }
 
     public void departed(@NonNull UUID id) {
+        rejoins.remove(id);
         locations.remove(id);
         rosterChanged = true;
     }
@@ -263,6 +277,18 @@ public final class Encounter {
         budget = EncounterPlan.ACTION_BUDGET;
         tick++;
         sample();
+        // 玩家全部归位后再派发。先于清波、区域和口令，避免已进入下一层才补发上一层的效果。
+        if (!rejoins.isEmpty()) {
+            for (val id : List.copyOf(rejoins)) {
+                if (!rejoins.remove(id)) continue;
+                val player = Bukkit.getPlayer(id);
+                for (val event : plan.events.get("rejoin")) {
+                    if (!eligible(player)) break;
+                    dispatch(event, player);
+                    if (!inputs.active()) return;
+                }
+            }
+        }
         combat.advance();
         if (ending()) return;
         regions();
@@ -410,14 +436,21 @@ public final class Encounter {
             }
             case "nd-broadcast" -> members.forEach(id -> Bukkit.getPlayer(id).sendMessage(value));
             case "nd-clear" -> lists.get(value).clear();
-            case "nd-unset" -> numbers.remove(value);
+            case "nd-unset" -> {
+                numbers.remove(value);
+                frozenNumbers = null;
+            }
             default -> {
                 val args = value.split(" ", 2);
                 switch (op) {
                     case "nd-component" -> providers.get("action:" + args[0], DungeonProviders.Action.class)
                             .execute(status.get(), actor == null ? null : actor.getUniqueId(), args.length == 1 ? "" : args[1]);
-                    case "nd-set" -> numbers.put(args[0], Integer.parseInt(args[1]));
-                    case "nd-add" -> numbers.merge(args[0], Integer.parseInt(args[1]), Math::addExact);
+                    case "nd-set", "nd-add" -> {
+                        int n = Integer.parseInt(args[1]);
+                        if (op.equals("nd-set")) numbers.put(args[0], n);
+                        else numbers.merge(args[0], n, Math::addExact);
+                        frozenNumbers = null;
+                    }
                     case "nd-push" -> {
                         val list = lists.get(args[0]);
                         if (list.size() >= EncounterPlan.LIST_LIMIT) throw new IllegalStateException("局内列表过长 " + args[0]);
@@ -508,6 +541,7 @@ public final class Encounter {
 
     public void stop() {
         stopped = true;
+        rejoins.clear();
         for (val name : List.copyOf(displays.keySet())) hide(name);
         timers.clear();
         inputs.stop();

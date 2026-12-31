@@ -117,6 +117,8 @@ Show the text with `nd-show: hint` and remove it with `nd-hide: hint`. Repeating
 
 Call `service.variable(playerId, key)` or use `%neigedungeon_<key>%` with a compatible PlaceholderAPI runtime. Unknown or unavailable Java values can be null. Asynchronous placeholder requests produce empty text. Interpret the first prefix only.
 
+For several integers, read a [counter snapshot](server-api.md#counter-snapshots) by member UUID on the Paper main thread, including during the grace period. Use [`trigger: rejoin`](operations.md#actions-on-rejoin) for encounter actions on return.
+
 | Keys | Meaning |
 | --- | --- |
 | `team_id`, `team_size`, `leader`, `leader_name`, `is_leader` | Party identity, size and leadership |

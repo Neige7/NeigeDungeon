@@ -32,6 +32,18 @@ Creation, delivery, entry, exit and closure use the main thread for publication.
 - `pool(mapId)` returns a `DungeonService.PoolStatus`. `loadedChunks(world)` lists loaded coordinates inside map bounds. See [pool counters](scale.md), [events and provider contracts](authoring.md).
 - `edit(playerId)` reports the editor snapshot. `importReport(playerId)` exposes the most recent inventory or preview for that editor's connection.
 
+## Counter snapshots
+
+Since 1.2.0, call `DungeonService.numbers(UUID player)` on the Paper main thread with a member's UUID. It returns a read-only `Map<String, Integer>` copied from the current encounter's `numbers` at call time. A disconnected member with a reserved seat still has access. Before entry, without a scripted encounter or after the run ends, the map is empty.
+
+```java
+var numbers = api.numbers(playerId);
+Integer floor = numbers.get("floor");
+if (floor != null) getLogger().info("Current floor " + floor);
+```
+
+This keeps zero as a valid floor. A missing key or one removed by `nd-unset` returns `null`. Query again after a change. Earlier snapshots stay unchanged.
+
 ## Encounter extensions and rewards
 
 `api.providers()` retains the existing `mob` and `action` signatures. Use [`mob(owner, name, provider, dependency)`](authoring.md#provider-registration) to identify a separate entity tracking plugin. Implement [`DungeonProviders.WaveMob`](authoring.md#spawn-mobs-with-wave-context) to receive wave and counter data or override [`Action.validate`](extensions.md#validate-each-call) to check arguments. `EncounterPlan.componentCalls()` lists each call's provider key, mob type, argument and configuration path in a read-only list. Actions have a null `type()`. An omitted argument becomes an empty string. `requirements()` still deduplicates provider keys.
