@@ -1,6 +1,6 @@
 # NeigeDungeon 1.0.2 manual
 
-[简体中文](README.md) · **English** · [Online manual](https://neige7.github.io/NeigeDungeon/en/) · [Project home](../README.en.md)
+[简体中文](README.md) · **English** · [Online manual](https://neige7.github.io/NeigeDungeon/en/) · [Project home](../README.en.md) · [Sponsors](../README.en.md#sponsors)
 
 Try `/nd s demo` to verify entry and return, then play `/nd s zenith`. For custom saves, start with terrain. For encounter design, follow Echo Chamber. Back up and merge by file.
 

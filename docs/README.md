@@ -1,6 +1,6 @@
 # NeigeDungeon 1.0.2 使用手册
 
-**简体中文** · [English](README.en.md) · [在线阅读](https://neige7.github.io/NeigeDungeon/) · [项目首页](../README.md)
+**简体中文** · [English](README.en.md) · [在线阅读](https://neige7.github.io/NeigeDungeon/) · [项目首页](../README.md) · [赞助致谢](../README.md#赞助致谢)
 
 新服先运行 `/nd s demo` 验证进出，再试 `/nd s zenith`。使用自定义存档先看地图模板，设计玩法从回声石室开始。修改前备份同名配置，按文件合并。
 

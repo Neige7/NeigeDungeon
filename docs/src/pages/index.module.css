@@ -15,5 +15,11 @@
 .routes h2 { font-size: 1.25rem; margin: .45rem 0; }
 .routes span, .routes a:hover h2 { color: var(--ifm-color-primary); }
 .routes p { margin: 0; color: var(--ifm-color-emphasis-700); }
+.sponsors { margin-top: 2.5rem; }
+.sponsors h2 { scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem); }
+.sponsors dl { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 2.5rem; margin: 1.5rem 0; }
+.sponsors dl div { display: flex; justify-content: space-between; padding: .85rem .25rem; border-top: 1px solid var(--ifm-color-emphasis-300); }
+.sponsors dt { font-weight: 600; }
+.sponsors dd { margin: 0; color: var(--ifm-color-primary); font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) { .hero { grid-template-columns: 1fr; gap: 2rem; } .routes { grid-template-columns: 1fr 1fr; } .main { margin-top: 1rem; } }
-@media (max-width: 600px) { .routes { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .routes, .sponsors dl { grid-template-columns: 1fr; } }
