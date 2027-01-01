@@ -54,7 +54,7 @@ The backend uses [bStats](docs/i18n/en/docusaurus-plugin-content-docs/current/ge
 
 ## Sponsors
 
-Thank you to our sponsors! Each donation helps us develop and maintain NeigeEngine, NeigeMobs and NeigeDungeon.
+Thank you to our sponsors! Each donation helps us develop and maintain NeigeEngine, NeigeMobs, NeigeDungeon and [NeigeAttribute](https://github.com/Neige7/NeigeAttribute).
 
 | Sponsor | Contribution |
 | --- | ---: |
@@ -68,7 +68,7 @@ Thank you to our sponsors! Each donation helps us develop and maintain NeigeEngi
 | 枕头 | CNY 100 |
 | 绝世嘉豪 | CNY 100 |
 
-Thanks also to everyone who shares feedback, reproduction steps and configuration examples. If you find NeigeEngine, NeigeMobs or NeigeDungeon useful, you can [support Neige on Afdian](https://ifdian.net/a/Neige).
+Thanks also to everyone who shares feedback, reproduction steps and configuration examples. If you find NeigeEngine, NeigeMobs, NeigeDungeon or NeigeAttribute useful, you can [support Neige on Afdian](https://ifdian.net/a/Neige).
 
 ## Build and release
 

@@ -52,7 +52,7 @@ export default function Home() {
       </section>
       <section className={styles.sponsors} aria-labelledby="sponsors">
         <h2 id="sponsors">{sponsorTitle}</h2>
-        <p>{t('感谢以下朋友的慷慨捐赠！每笔捐赠同时支持 NeigeEngine、NeigeMobs 和 NeigeDungeon 的开发与维护。', 'Thank you to our sponsors! Each donation helps us develop and maintain NeigeEngine, NeigeMobs and NeigeDungeon.')}</p>
+        <p>{t('感谢以下朋友的慷慨捐赠！每笔捐赠同时支持 NeigeEngine、NeigeMobs、NeigeDungeon 和 NeigeAttribute 的开发与维护。', 'Thank you to our sponsors! Each donation helps us develop and maintain NeigeEngine, NeigeMobs, NeigeDungeon and NeigeAttribute.')}</p>
         <dl>
           {sponsors.map(([sponsor, amount]) => <div key={sponsor}>
             <dt>{sponsor}</dt>
